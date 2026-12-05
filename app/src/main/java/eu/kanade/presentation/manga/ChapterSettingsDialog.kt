@@ -23,8 +23,6 @@ import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.manga.components.ScanlatorFilterPage
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Group
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -51,14 +49,18 @@ import tachiyomi.i18n.sort_by_upload_date
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TriStateItem
-import tachiyomi.presentation.core.components.miuix.DropdownMenuItem
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixVerticalScroll
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.SharedMembers
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -121,27 +123,24 @@ fun ChapterSettingsDialog(
                 }
             }
         },
-        tabOverflowMenuContent = { closeMenu ->
-            DropdownMenuItem(
-                text = stringResource(MR.strings.set_chapter_settings_as_default),
-                onClick = {
-                    activePage = ChapterSettingsPage.Defaults
-                    closeMenu()
-                },
-            )
-            DropdownMenuItem(
-                text = stringResource(MR.strings.action_reset),
-                onClick = {
-                    onResetToDefault()
-                    closeMenu()
-                },
-            )
-        },
+        tabOverflowMenuEntry = DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = stringResource(MR.strings.set_chapter_settings_as_default),
+                    onClick = { activePage = ChapterSettingsPage.Defaults },
+                ),
+                DropdownItem(
+                    text = stringResource(MR.strings.action_reset),
+                    onClick = onResetToDefault,
+                ),
+            ),
+        ),
     ) { page ->
-        Column(
+        GlassCard(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
-                .miuixVerticalScroll(rememberScrollState()),
+                .miuixVerticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = TabbedDialogPaddings.Vertical),
+            colors = popupCardColors(),
         ) {
             when (page) {
                 0 -> {
@@ -217,7 +216,7 @@ fun ScanlatorFilterItem(
         onClick = onClick,
         startAction = {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Group,
+                imageVector = MiuixIcons.Glass.SharedMembers,
                 contentDescription = null,
                 tint = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
             )
@@ -280,7 +279,7 @@ private fun SetAsDefaultPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(text = stringResource(MR.strings.confirm_set_chapter_settings))
-            Card(Modifier.fillMaxWidth()) {
+            GlassCard(Modifier.fillMaxWidth(), colors = popupCardColors()) {
                 CheckboxPreference(
                     title = stringResource(MR.strings.also_set_chapter_settings_for_library),
                     checked = optionalChecked,

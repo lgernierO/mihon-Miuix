@@ -7,16 +7,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Preview
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Show
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -38,10 +35,10 @@ fun TextPreferenceWidget(
         .semantics(mergeDescendants = true) { if (!enabled) disabled() }
     val startAction: (@Composable () -> Unit)? = icon?.let {
         {
-            Icon(
+            PreferenceIcon(
                 imageVector = it,
-                tint = if (enabled) iconTint else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-                contentDescription = null,
+                tint = iconTint,
+                enabled = enabled,
             )
         }
     }
@@ -68,27 +65,5 @@ fun TextPreferenceWidget(
             onClick = onPreferenceClick,
             enabled = enabled,
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun TextPreferenceWidgetPreview() {
-    TachiyomiPreviewTheme {
-        Surface {
-            Column {
-                TextPreferenceWidget(
-                    title = "Text preference with icon",
-                    subtitle = "Text preference summary",
-                    icon = MaterialSymbols.Rounded.Preview,
-                    onPreferenceClick = {},
-                )
-                TextPreferenceWidget(
-                    title = "Text preference",
-                    subtitle = "Text preference summary",
-                    onPreferenceClick = {},
-                )
-            }
-        }
     }
 }

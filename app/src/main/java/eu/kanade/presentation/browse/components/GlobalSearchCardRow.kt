@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import tachiyomi.i18n.no_results_found
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun GlobalSearchCardRow(
@@ -37,8 +37,11 @@ fun GlobalSearchCardRow(
     }
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(
+            horizontal = MiuixTheme.padding.medium,
+            vertical = MiuixTheme.padding.extraSmall,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
     ) {
         items(titles) {
             val title by getManga(it)
@@ -80,10 +83,12 @@ private fun MangaItem(
 private fun EmptyResultItem() {
     Text(
         text = stringResource(MR.strings.no_results_found),
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = Modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = MiuixTheme.padding.medium,
+                vertical = MiuixTheme.padding.small,
             ),
     )
 }

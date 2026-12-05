@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.app_name
 import tachiyomi.i18n.getting_started_guide
@@ -21,6 +18,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Button
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal class GuidesStep(
     private val onRestoreBackup: () -> Unit,
@@ -34,7 +32,7 @@ internal class GuidesStep(
 
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
         ) {
             Text(stringResource(MR.strings.onboarding_guides_new_user, stringResource(MR.strings.app_name)))
             Button(
@@ -56,13 +54,3 @@ internal class GuidesStep(
 }
 
 const val GETTING_STARTED_URL = "https://mihon.app/docs/guides/getting-started"
-
-@PreviewLightDark
-@Composable
-private fun GuidesStepPreview() {
-    TachiyomiPreviewTheme {
-        GuidesStep(
-            onRestoreBackup = {},
-        ).Content()
-    }
-}

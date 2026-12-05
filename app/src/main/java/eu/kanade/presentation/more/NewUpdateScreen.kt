@@ -5,21 +5,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.manga.components.MarkdownRender
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
-import mihon.icons.materialsymbols.rounded.UpdateDisabled
-import mihon.icons.materialsymbols.rounded.Verified
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
@@ -42,6 +35,12 @@ import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
+import top.yukonga.miuix.kmp.icon.glass.Prohibit
+import top.yukonga.miuix.kmp.icon.glass.SecurityAuthenticity
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun NewUpdateScreen(
@@ -56,17 +55,19 @@ fun NewUpdateScreen(
 ) {
     var showSkipDialog by remember { mutableStateOf(false) }
     if (showSkipDialog) {
-        val dismiss = { showSkipDialog = false }
+        val onDismissRequest = { showSkipDialog = false }
         AlertDialog(
-            onDismissRequest = dismiss,
+            onDismissRequest = onDismissRequest,
             title = { Text(text = stringResource(MR.strings.update_check_skip_title, versionName)) },
             text = { Text(text = stringResource(MR.strings.update_check_skip_message)) },
             dismissButton = {
+                val dismiss = LocalDismissState.current ?: onDismissRequest
                 TextButton(onClick = dismiss) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
             },
             confirmButton = {
+                val dismiss = LocalDismissState.current ?: onDismissRequest
                 TextButton(
                     onClick = {
                         dismiss()
@@ -80,7 +81,7 @@ fun NewUpdateScreen(
     }
 
     InfoScreen(
-        icon = MaterialSymbols.Rounded.Verified,
+        icon = MiuixIcons.Glass.SecurityAuthenticity,
         headingText = stringResource(MR.strings.update_check_notification_update_available),
         subtitleText = versionName,
         acceptText = when (stage) {
@@ -99,7 +100,7 @@ fun NewUpdateScreen(
         rejectAction = {
             OutlinedButton(onClick = { showSkipDialog = true }) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.UpdateDisabled,
+                    imageVector = MiuixIcons.Glass.Prohibit,
                     contentDescription = stringResource(MR.strings.update_check_skip),
                 )
             }
@@ -108,7 +109,7 @@ fun NewUpdateScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = MaterialTheme.padding.large),
+                .padding(vertical = MiuixTheme.padding.large),
         ) {
             MarkdownRender(
                 content = changelogInfo,
@@ -117,36 +118,12 @@ fun NewUpdateScreen(
 
             TextButton(
                 onClick = onOpenInBrowser,
-                modifier = Modifier.padding(top = MaterialTheme.padding.small),
+                modifier = Modifier.padding(top = MiuixTheme.padding.small),
             ) {
                 Text(text = stringResource(MR.strings.update_check_open))
-                Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
-                Icon(imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew, contentDescription = null)
+                Spacer(modifier = Modifier.width(MiuixTheme.padding.extraSmall))
+                Icon(imageVector = MiuixIcons.Glass.OpenWithOtherApp, contentDescription = null)
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun NewUpdateScreenPreview() {
-    TachiyomiPreviewTheme {
-        NewUpdateScreen(
-            versionName = "v0.99.9",
-            changelogInfo = """
-                ## Yay
-                Foobar
-
-                ### More info
-                - Hello
-                - World
-            """.trimIndent(),
-            stage = NewUpdateScreenModel.Stage.Available,
-            downloadProgress = { 0 },
-            onOpenInBrowser = {},
-            onAcceptUpdate = {},
-            onRejectUpdate = {},
-            onSkipUpdate = {},
-        )
     }
 }

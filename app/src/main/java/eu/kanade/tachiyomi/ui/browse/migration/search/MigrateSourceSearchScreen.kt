@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.migration.search
 
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -21,12 +21,10 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.SourceFilterDialog
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
-import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import kotlinx.coroutines.launch
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.feature.migration.list.MigrationListScreen
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.manga.model.Manga
@@ -35,12 +33,14 @@ import tachiyomi.i18n.action_filter
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.miuix.SmallExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.miuix.SnackbarHost
-import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.animateFloatingActionButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.LocalSource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Filter
 
 data class MigrateSourceSearchScreen(
     private val currentManga: Manga,
@@ -50,6 +50,7 @@ data class MigrateSourceSearchScreen(
 
     @Composable
     override fun Content() {
+        val context = LocalContext.current
         val uriHandler = LocalUriHandler.current
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
@@ -80,8 +81,8 @@ data class MigrateSourceSearchScreen(
             },
             floatingActionButton = {
                 SmallExtendedFloatingActionButton(
-                    text = { Text(text = stringResource(MR.strings.action_filter)) },
-                    icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
+                    text = stringResource(MR.strings.action_filter),
+                    icon = { Icon(MiuixIcons.Glass.Filter, contentDescription = null) },
                     onClick = viewModel::openFilterSheet,
                     modifier = Modifier.animateFloatingActionButton(
                         visible = state.filters.isNotEmpty(),
@@ -112,12 +113,8 @@ data class MigrateSourceSearchScreen(
                 contentPadding = paddingValues,
                 onWebViewClick = {
                     val httpSource = source as? HttpSource ?: return@BrowseSourceContent
-                    navigator.push(
-                        WebViewScreen(
-                            url = httpSource.getHomeUrl(),
-                            initialTitle = httpSource.name,
-                            sourceId = httpSource.id,
-                        ),
+                    context.startActivity(
+                        WebViewActivity.newIntent(context, httpSource.getHomeUrl(), httpSource.id, httpSource.name),
                     )
                 },
                 onHelpClick = { uriHandler.openUri(Constants.URL_HELP) },

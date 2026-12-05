@@ -1,7 +1,6 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -17,12 +16,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.data.download.model.Download
-import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
-import mihon.icons.custommaterialsymbols.rounded.DownloadArrow
-import mihon.icons.custommaterialsymbols.rounded.DownloadCircle
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Error
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
 import tachiyomi.i18n.action_delete
@@ -31,12 +24,22 @@ import tachiyomi.i18n.chapter_error
 import tachiyomi.i18n.downloading_with_progress
 import tachiyomi.i18n.label_downloaded
 import tachiyomi.i18n.manga_download
+import tachiyomi.presentation.core.components.miuix.AppGlassIconDropdownMenu
 import tachiyomi.presentation.core.components.miuix.CircularProgressIndicator
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
+import tachiyomi.presentation.core.components.miuix.CompactIconButtonSize
 import tachiyomi.presentation.core.components.miuix.DropdownMenuItem
-import tachiyomi.presentation.core.components.miuix.IconButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Download
+import top.yukonga.miuix.kmp.icon.glass.Error
+import top.yukonga.miuix.kmp.icon.glass.FileDownloads
+import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class ChapterDownloadAction {
@@ -86,14 +89,14 @@ private fun NotDownloadedIndicator(
     modifier: Modifier = Modifier,
     onClick: (ChapterDownloadAction) -> Unit,
 ) {
-    IconButton(
+    CompactIconButton(
         modifier = modifier.secondaryItemAlpha(),
         enabled = enabled,
         onClick = { onClick(ChapterDownloadAction.START) },
         onLongClick = { onClick(ChapterDownloadAction.START_NOW) },
     ) {
         Icon(
-            imageVector = CustomMaterialSymbols.Rounded.DownloadCircle,
+            imageVector = MiuixIcons.Glass.FileDownloads,
             contentDescription = stringResource(MR.strings.manga_download),
             modifier = Modifier.size(IndicatorSize),
             tint = if (enabled) {
@@ -120,7 +123,7 @@ private fun DownloadingIndicator(
     val downloadProgress = downloadProgressProvider()
     val description = stringResource(MR.strings.manga_download)
     val progressDescription = stringResource(MR.strings.downloading_with_progress, downloadProgress)
-    IconButton(
+    CompactIconButton(
         modifier = modifier.semantics {
             contentDescription = description
             stateDescription = progressDescription
@@ -146,7 +149,7 @@ private fun DownloadingIndicator(
         } else {
             val animatedProgress by animateFloatAsState(
                 targetValue = downloadProgress / 100f,
-                animationSpec = tween(200),
+                animationSpec = GlassMotion.default(),
                 label = "progress",
             )
             CircularProgressIndicator(
@@ -176,7 +179,7 @@ private fun DownloadingIndicator(
             )
         }
         Icon(
-            imageVector = CustomMaterialSymbols.Rounded.DownloadArrow,
+            imageVector = MiuixIcons.Glass.Download,
             contentDescription = null,
             modifier = ArrowModifier,
             tint = color,
@@ -190,20 +193,24 @@ private fun DownloadedIndicator(
     modifier: Modifier = Modifier,
     onClick: (ChapterDownloadAction) -> Unit,
 ) {
-    var isMenuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
-        if (!enabled) isMenuExpanded = false
-    }
     val description = stringResource(MR.strings.label_downloaded)
-    IconButton(
+    val deleteLabel = stringResource(MR.strings.action_delete)
+    AppGlassIconDropdownMenu(
+        entry = DropdownEntry(
+            items = listOf(
+                DropdownItem(
+                    text = deleteLabel,
+                    onClick = { onClick(ChapterDownloadAction.DELETE) },
+                ),
+            ),
+        ),
         modifier = modifier.semantics { stateDescription = description },
         enabled = enabled,
-        onClick = { isMenuExpanded = true },
-        onLongClick = { isMenuExpanded = true },
+        size = CompactIconButtonSize,
     ) {
         Icon(
-            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
-            contentDescription = stringResource(MR.strings.action_delete),
+            imageVector = MiuixIcons.Glass.Ok,
+            contentDescription = deleteLabel,
             modifier = Modifier.size(IndicatorSize),
             tint = if (enabled) {
                 MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -211,16 +218,6 @@ private fun DownloadedIndicator(
                 MiuixTheme.colorScheme.disabledOnSurface
             },
         )
-        DropdownMenu(expanded = isMenuExpanded && enabled, onDismissRequest = { isMenuExpanded = false }) {
-            DropdownMenuItem(
-                text = stringResource(MR.strings.action_delete),
-                enabled = enabled,
-                onClick = {
-                    onClick(ChapterDownloadAction.DELETE)
-                    isMenuExpanded = false
-                },
-            )
-        }
     }
 }
 
@@ -230,14 +227,14 @@ private fun ErrorIndicator(
     modifier: Modifier = Modifier,
     onClick: (ChapterDownloadAction) -> Unit,
 ) {
-    IconButton(
+    CompactIconButton(
         modifier = modifier,
         enabled = enabled,
         onClick = { onClick(ChapterDownloadAction.START) },
         onLongClick = { onClick(ChapterDownloadAction.START) },
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Error,
+            imageVector = MiuixIcons.Glass.Error,
             contentDescription = stringResource(MR.strings.chapter_error),
             modifier = Modifier.size(IndicatorSize),
             tint = if (enabled) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.disabledOnSurface,
@@ -245,7 +242,7 @@ private fun ErrorIndicator(
     }
 }
 
-private val IndicatorSize = 26.dp
+private val IndicatorSize = 24.dp
 private val IndicatorPadding = 1.dp
 
 private val IndicatorStrokeWidth = 2.dp

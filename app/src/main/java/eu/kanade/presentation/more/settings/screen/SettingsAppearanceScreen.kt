@@ -36,6 +36,7 @@ import tachiyomi.i18n.pref_category_theme
 import tachiyomi.i18n.pref_dark_theme_pure_black
 import tachiyomi.i18n.pref_date_format
 import tachiyomi.i18n.pref_display_images_description
+import tachiyomi.i18n.pref_glass_blur
 import tachiyomi.i18n.pref_relative_format
 import tachiyomi.i18n.pref_relative_format_summary
 import tachiyomi.i18n.pref_tablet_ui_mode
@@ -44,6 +45,7 @@ import tachiyomi.i18n.relative_time_today
 import tachiyomi.i18n.requires_app_restart
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import kotlin.time.Clock
 
 object SettingsAppearanceScreen : SearchableSettings {
@@ -108,6 +110,11 @@ object SettingsAppearanceScreen : SearchableSettings {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.glassBlur,
+                    title = stringResource(MR.strings.pref_glass_blur),
+                    visible = isRuntimeShaderSupported(),
                 ),
             ),
         )

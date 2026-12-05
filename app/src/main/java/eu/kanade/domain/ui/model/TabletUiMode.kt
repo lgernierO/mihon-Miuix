@@ -12,4 +12,14 @@ enum class TabletUiMode(val titleRes: StringResource) {
     ALWAYS(MR.strings.lock_always),
     LANDSCAPE(MR.strings.landscape),
     NEVER(MR.strings.lock_never),
+    ;
+
+    fun useWideLayout(widthDp: Float, heightDp: Float): Boolean = when (this) {
+        AUTOMATIC ->
+            widthDp > 0f && heightDp > 0f &&
+                (widthDp >= 840f || (widthDp >= 600f && heightDp / widthDp < 1.2f))
+        ALWAYS -> true
+        LANDSCAPE -> widthDp > heightDp && heightDp > 0f
+        NEVER -> false
+    }
 }

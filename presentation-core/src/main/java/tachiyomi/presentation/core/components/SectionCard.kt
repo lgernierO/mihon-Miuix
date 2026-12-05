@@ -11,9 +11,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassCard
 
 @Composable
 fun LazyItemScope.SectionCard(
@@ -28,7 +29,8 @@ fun LazyItemScope.SectionCard(
         )
     }
 
-    Card(
+    GlassCard(
+        colors = popupCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(

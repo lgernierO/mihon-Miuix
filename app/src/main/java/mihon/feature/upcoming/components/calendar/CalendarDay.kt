@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,6 +22,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Clock
 
 private const val MAX_EVENTS = 3
@@ -43,7 +43,7 @@ fun CalendarDay(
                     Modifier.border(
                         border = BorderStroke(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = MiuixTheme.colorScheme.onBackground,
                         ),
                         shape = CircleShape,
                     )
@@ -61,9 +61,9 @@ fun CalendarDay(
             textAlign = TextAlign.Center,
             fontSize = 16.sp,
             color = if (date < today) {
-                MaterialTheme.colorScheme.onBackground.copy(alpha = DISABLED_ALPHA)
+                MiuixTheme.colorScheme.onBackground.copy(alpha = DISABLED_ALPHA)
             } else {
-                MaterialTheme.colorScheme.onBackground
+                MiuixTheme.colorScheme.onBackground
             },
             fontWeight = FontWeight.SemiBold,
         )
@@ -73,7 +73,7 @@ fun CalendarDay(
                 CalendarIndicator(
                     index = index,
                     size = 56.dp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MiuixTheme.colorScheme.primary,
                 )
             }
         }

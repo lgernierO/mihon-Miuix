@@ -23,12 +23,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.miuix.ButtonContent
 import tachiyomi.presentation.core.components.miuix.LocalDialogButtonPrimary
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.Button as MiuixButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.ButtonColors as MiuixButtonColors
 
 @Composable
 fun TextButton(
@@ -45,7 +47,7 @@ fun TextButton(
     } else {
         ButtonDefaults.secondaryButtonColors()
     },
-    contentPadding: PaddingValues = MiuixButtonDefaults.InsideMargin,
+    contentPadding: PaddingValues = GlassDialogButtonDefaults.InsideMargin,
     contentModifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) = Button(
@@ -65,7 +67,7 @@ fun TextButton(
 
 /**
  * The legacy name remains for callers with long-press actions. Rendering and gestures are
- * delegated to Miuix: Button for ordinary actions, interactive Card for the long-press variant.
+ * delegated to Miuix: GlassDialogButton for taps, interactive GlassCard for the long-press variant.
  */
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -79,17 +81,17 @@ fun Button(
     shape: Shape? = null,
     border: BorderStroke? = null,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
-    contentPadding: PaddingValues = MiuixButtonDefaults.InsideMargin,
+    contentPadding: PaddingValues = GlassDialogButtonDefaults.InsideMargin,
     contentModifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
     if (onLongClick == null) {
-        MiuixButton(
+        GlassDialogButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
             minHeight = 48.dp,
-            colors = MiuixButtonDefaults.buttonColors(
+            colors = MiuixButtonColors(
                 color = colors.containerColor,
                 contentColor = colors.contentColor,
                 disabledColor = colors.disabledContainerColor,
@@ -111,15 +113,15 @@ fun Button(
             }
         }
     } else {
-        // The public Miuix Button has no long-click callback; interactive Card does.
         val containerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
         val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
-        Card(
+        GlassCard(
             modifier = modifier.semantics {
                 role = Role.Button
                 if (!enabled) disabled()
             },
-            colors = CardDefaults.defaultColors(color = containerColor, contentColor = contentColor),
+            cornerRadius = GlassDialogButtonDefaults.CornerRadius,
+            colors = GlassCardDefaults.colors(color = containerColor, contentColor = contentColor),
             onClick = onClick.takeIf { enabled },
             onLongPress = onLongClick.takeIf { enabled },
             showIndication = true,
@@ -128,7 +130,7 @@ fun Button(
                 Row(
                     modifier = contentModifier
                         .align(Alignment.CenterHorizontally)
-                        .defaultMinSize(minWidth = MiuixButtonDefaults.MinWidth, minHeight = 48.dp)
+                        .defaultMinSize(minWidth = GlassDialogButtonDefaults.MinWidth, minHeight = 48.dp)
                         .padding(contentPadding),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
@@ -145,8 +147,12 @@ object ButtonDefaults {
     fun buttonColors(
         containerColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.primary,
         contentColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.onPrimary,
-        disabledContainerColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.disabledPrimaryButton,
-        disabledContentColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.disabledOnPrimaryButton,
+        disabledContainerColor: androidx.compose.ui.graphics.Color = GlassDialogButtonDefaults.buttonColors(
+            GlassDialogButtonRole.Primary,
+        ).disabledColor,
+        disabledContentColor: androidx.compose.ui.graphics.Color = GlassDialogButtonDefaults.buttonColors(
+            GlassDialogButtonRole.Primary,
+        ).disabledContentColor,
     ): ButtonColors = ButtonColors(
         containerColor = containerColor,
         contentColor = contentColor,
@@ -155,12 +161,9 @@ object ButtonDefaults {
     )
 
     @Composable
-    fun secondaryButtonColors(): ButtonColors = ButtonColors(
-        containerColor = MiuixTheme.colorScheme.secondaryVariant,
-        contentColor = MiuixTheme.colorScheme.onSecondaryVariant,
-        disabledContainerColor = MiuixTheme.colorScheme.disabledSecondaryVariant,
-        disabledContentColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-    )
+    fun secondaryButtonColors(): ButtonColors = GlassDialogButtonDefaults.buttonColors().let {
+        ButtonColors(it.color, it.contentColor, it.disabledColor, it.disabledContentColor)
+    }
 
     @Composable
     fun buttonElevation(

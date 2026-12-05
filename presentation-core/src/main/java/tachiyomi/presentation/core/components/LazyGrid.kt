@@ -34,18 +34,14 @@ fun FastScrollLazyVerticalGrid(
     userScrollEnabled: Boolean = true,
     content: LazyGridScope.() -> Unit,
 ) {
-    VerticalGridFastScroller(
+    VerticalFastScroller(
         state = state,
-        columns = columns,
-        arrangement = horizontalArrangement,
-        contentPadding = contentPadding,
         modifier = modifier,
         thumbAllowed = { userScrollEnabled && thumbAllowed() },
         thumbColor = thumbColor,
         topContentPadding = topContentPadding,
         bottomContentPadding = bottomContentPadding,
         endContentPadding = endContentPadding,
-        reverseLayout = reverseLayout,
     ) {
         LazyVerticalGrid(
             modifier = Modifier.miuixScroll(userScrollEnabled),

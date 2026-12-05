@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="pref_glass_blur">玻璃模糊效果</string>
     <string name="miuix_pull_to_refresh">下拉刷新</string>
     <string name="miuix_release_to_refresh">松开刷新</string>
     <string name="miuix_refreshing">正在刷新…</string>
@@ -26,6 +27,9 @@
     <string name="action_sort_total">章节数</string>
     <string name="action_sort_last_read">最近阅读</string>
     <string name="action_search">搜索</string>
+    <string name="action_clear_search">清除搜索内容</string>
+    <string name="action_expand_navigation">展开导航栏</string>
+    <string name="action_collapse_navigation">收起导航栏</string>
     <string name="action_global_search">全局搜索</string>
     <string name="action_select_all">全选</string>
     <string name="action_mark_as_read">标记为已读</string>
@@ -342,6 +346,8 @@
     <string name="manga_info_collapse">收起</string>
     <string name="manga_info_expand">展开</string>
     <string name="licenses">开源许可证</string>
+    <string name="license_source_code">源代码</string>
+    <string name="license_sponsor">赞助</string>
     <string name="website">官网</string>
     <string name="add_to_library">添加到书架</string>
     <string name="in_library">在书架中</string>
@@ -969,4 +975,17 @@
     <string name="follow_language">跟随系统语言</string>
     <string name="time_24_hours">24小时</string>
     <string name="time_12_hours">12小时</string>
+
+    <string name="reader_chapters_directory">目录</string>
+    <string name="reader_chapters_sort_ascending">正序</string>
+    <string name="reader_chapters_sort_descending">倒序</string>
+    <string name="reader_chapters_hide">隐藏</string>
+    <string name="reader_chapters_unhide">取消</string>
+    <string name="reader_chapters_manage_hidden">隐藏</string>
+    <string name="reader_chapters_locate_current">定位</string>
+    <string name="reader_chapters_show_hidden">已隐藏 (%1$d)</string>
+    <string name="reader_chapters_hidden_badge">已隐藏</string>
+    <string name="reader_chapters_unhide_all">全部取消隐藏</string>
+    <string name="reader_chapters_count">共 %1$d 话</string>
+    <string name="reader_chapters_all_hidden">章节已全部隐藏</string>
 </resources>

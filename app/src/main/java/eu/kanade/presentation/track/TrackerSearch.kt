@@ -1,7 +1,7 @@
 package eu.kanade.presentation.track
 
 import android.content.ClipData
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -13,22 +13,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -51,28 +46,20 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.capitalize
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toLowerCase
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBarIcon
 import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.components.ToolbarSearchFieldDefaults
+import eu.kanade.presentation.components.ToolbarSearchField
 import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
-import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_bar_up_description
 import tachiyomi.i18n.action_copy_to_clipboard
 import tachiyomi.i18n.action_open_in_browser
-import tachiyomi.i18n.action_reset
 import tachiyomi.i18n.action_search_hint
 import tachiyomi.i18n.action_toggle_private_on
 import tachiyomi.i18n.action_track
@@ -84,25 +71,27 @@ import tachiyomi.i18n.track_type
 import tachiyomi.i18n.unknown_error
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.miuix.Button
+import tachiyomi.presentation.core.components.miuix.AppGlassTopAppBar
 import tachiyomi.presentation.core.components.miuix.DropdownMenuItem
 import tachiyomi.presentation.core.components.miuix.IconButton
 import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.glass.Back
+import top.yukonga.miuix.kmp.icon.glass.Hide
+import top.yukonga.miuix.kmp.icon.glass.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -117,93 +106,66 @@ fun TrackerSearch(
     supportsPrivateTracking: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     val dispatchQueryAndClearFocus: () -> Unit = {
         onDispatchQuery()
         focusManager.clearFocus()
     }
 
     Scaffold(
-        topBar = {
-            Column {
-                SmallTopAppBar(
-                    title = "",
-                    titlePadding = 0.dp,
-                    navigationIconPadding = 0.dp,
-                    actions = {
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { scrollBehavior ->
+            AppGlassTopAppBar(
+                title = "",
+                modifier = Modifier.consumeWindowInsets(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
+                defaultWindowInsetsPadding = false,
+                expandable = false,
+                scrollBehavior = scrollBehavior,
+                scrollState = listState,
+                actions = {
+                    Box(Modifier.padding(start = GlassTopAppBarDefaults.HorizontalPadding, end = 8.dp)) {
                         IconButton(onClick = onDismissRequest) {
                             AppBarIcon(
-                                imageVector = MiuixIcons.Back,
+                                imageVector = MiuixIcons.Glass.Back,
                                 contentDescription = stringResource(MR.strings.action_bar_up_description),
                                 autoMirror = true,
                             )
                         }
-                        TextField(
-                            state = state,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                                .heightIn(min = ToolbarSearchFieldDefaults.MinHeight)
-                                .focusRequester(focusRequester)
-                                .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
-                            insideMargin = ToolbarSearchFieldDefaults.InsideMargin,
-                            cornerRadius = ToolbarSearchFieldDefaults.CornerRadius,
-                            colors = ToolbarSearchFieldDefaults.colors(),
-                            textStyle = MiuixTheme.textStyles.body1.copy(
-                                color = MiuixTheme.colorScheme.onSurfaceContainerHigh,
-                            ),
-                            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                            label = stringResource(MR.strings.action_search_hint),
-                            useLabelAsPlaceholder = true,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            onKeyboardAction = { dispatchQueryAndClearFocus() },
-                        )
-                        if (state.text.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    state.clearText()
-                                    focusRequester.requestFocus()
-                                },
-                            ) {
-                                AppBarIcon(
-                                    imageVector = MiuixIcons.Close,
-                                    contentDescription = stringResource(MR.strings.action_reset),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
+                    }
+                    ToolbarSearchField(
+                        state = state,
+                        onSearch = dispatchQueryAndClearFocus,
+                        label = stringResource(MR.strings.action_search_hint),
+                        modifier = Modifier.weight(1f).runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
+                    )
+                },
+            )
         },
         bottomBar = {
-            AnimatedVisibility(
+            CapturedAnimatedVisibility(
                 visible = selected != null,
                 enter = fadeIn() + slideInVertically { it / 2 },
                 exit = slideOutVertically { it / 2 } + fadeOut(),
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(MaterialTheme.padding.small)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(12.dp)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Button(
+                    GlassDialogButton(
                         onClick = { onConfirmSelection(false) },
                         modifier = Modifier.weight(1f),
-                        elevation = ButtonDefaults.elevatedButtonElevation(),
+                        role = GlassDialogButtonRole.Primary,
                     ) {
                         Text(text = stringResource(MR.strings.action_track))
                     }
                     if (supportsPrivateTracking) {
-                        Button(
+                        GlassDialogButton(
                             onClick = { onConfirmSelection(true) },
-                            elevation = ButtonDefaults.elevatedButtonElevation(),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.VisibilityOff,
+                                imageVector = MiuixIcons.Glass.Hide,
                                 contentDescription = stringResource(MR.strings.action_toggle_private_on),
                             )
                         }
@@ -224,13 +186,14 @@ fun TrackerSearch(
                     )
                 } else {
                     ScrollbarLazyColumn(
+                        state = listState,
                         modifier = Modifier.selectableGroup(),
                         contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(
                             items = availableTracks,
-                            key = { it.hashCode() },
+                            key = { it.remote_id },
                         ) {
                             SearchResultItem(
                                 trackSearch = it,
@@ -266,17 +229,17 @@ private fun SearchResultItem(
     val description = trackSearch.summary.trim()
     var dropDownMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp),
         colors = if (selected) {
-            CardDefaults.defaultColors(
+            GlassCardDefaults.colors(
                 color = MiuixTheme.colorScheme.secondaryVariant,
                 contentColor = MiuixTheme.colorScheme.onSecondaryVariant,
             )
         } else {
-            CardDefaults.defaultColors()
+            popupCardColors()
         },
         insideMargin = PaddingValues(12.dp),
         showIndication = true,
@@ -294,7 +257,7 @@ private fun SearchResultItem(
         ) {
             if (selected) {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    imageVector = MiuixIcons.Glass.Ok,
                     contentDescription = null,
                     modifier = Modifier.align(Alignment.TopEnd),
                     tint = MiuixTheme.colorScheme.onSecondaryVariant,
@@ -332,7 +295,7 @@ private fun SearchResultItem(
                             modifier = Modifier.padding(end = 28.dp),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MiuixTheme.textStyles.headline1,
                         )
                         if (trackSearch.authors.isNotEmpty() || trackSearch.artists.isNotEmpty()) {
                             Text(
@@ -340,7 +303,7 @@ private fun SearchResultItem(
                                 modifier = Modifier.secondaryItemAlpha(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MiuixTheme.textStyles.body2,
                             )
                         }
                         if (type.isNotBlank()) {
@@ -377,7 +340,7 @@ private fun SearchResultItem(
                             .secondaryItemAlpha(),
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.body2,
                     )
                 }
             }
@@ -418,11 +381,11 @@ private fun SearchResultItemDetails(
     title: String,
     text: String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title,
             maxLines = 1,
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.headline2,
         )
         Text(
             text = text,
@@ -431,16 +394,7 @@ private fun SearchResultItemDetails(
                 .secondaryItemAlpha(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body1,
         )
     }
-}
-
-@PreviewLightDark
-@Composable
-private fun TrackerSearchPreviews(
-    @PreviewParameter(TrackerSearchPreviewProvider::class)
-    content: @Composable () -> Unit,
-) {
-    TachiyomiPreviewTheme { content() }
 }

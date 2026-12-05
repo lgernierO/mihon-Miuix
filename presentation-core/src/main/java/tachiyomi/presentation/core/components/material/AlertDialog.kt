@@ -7,14 +7,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.material3.LocalContentColor as MaterialLocalContentColor
+import androidx.compose.material3.LocalTextStyle as MaterialLocalTextStyle
 
 @Composable
 fun AlertDialogContent(
@@ -31,37 +38,36 @@ fun AlertDialogContent(
         content = {
             Column {
                 CompositionLocalProvider(
-                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                    LocalContentColor provides MiuixTheme.colorScheme.onSurfaceSecondary,
+                    MaterialLocalContentColor provides MiuixTheme.colorScheme.onSurfaceSecondary,
+                    MaterialLocalTextStyle provides MiuixTheme.textStyles.body1,
                 ) {
-                    val textStyle = MaterialTheme.typography.bodyMedium
-                    ProvideTextStyle(textStyle) {
-                        Box(
-                            Modifier
-                                .weight(weight = 1f, fill = false)
-                                .padding(horizontal = DialogPadding)
-                                .padding(TextPadding)
-                                .align(Alignment.Start),
-                        ) {
-                            text()
-                        }
+                    Box(
+                        Modifier
+                            .weight(weight = 1f, fill = false)
+                            .padding(horizontal = DialogPadding)
+                            .padding(TextPadding)
+                            .align(Alignment.Start),
+                    ) {
+                        text()
                     }
                 }
 
                 Box(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .padding(
                             start = DialogPadding,
                             end = DialogPadding,
                             bottom = DialogPadding,
-                        )
-                        .align(Alignment.End),
+                        ),
                 ) {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.primary,
-                    ) {
-                        val textStyle = MaterialTheme.typography.labelLarge
-                        ProvideTextStyle(value = textStyle, content = buttons)
-                    }
+                        LocalContentColor provides MiuixTheme.colorScheme.primary,
+                        MaterialLocalContentColor provides MiuixTheme.colorScheme.primary,
+                        MaterialLocalTextStyle provides MiuixTheme.textStyles.button,
+                        content = buttons,
+                    )
                 }
             }
         },
@@ -77,7 +83,7 @@ fun AlertDialogContent(
 ) {
     Column(
         modifier = modifier
-            .sizeIn(minWidth = MinWidth, maxWidth = MaxWidth),
+            .sizeIn(minWidth = MinWidth, maxWidth = DialogDefaults.MaxWidth),
     ) {
         if (icon != null || title != null) {
             Column(
@@ -91,7 +97,8 @@ fun AlertDialogContent(
             ) {
                 icon?.let {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.secondary,
+                        LocalContentColor provides MiuixTheme.colorScheme.primary,
+                        MaterialLocalContentColor provides MiuixTheme.colorScheme.primary,
                     ) {
                         Box(
                             Modifier
@@ -103,25 +110,22 @@ fun AlertDialogContent(
                     }
                 }
                 title?.let {
+                    val titleStyle: TextStyle = MiuixTheme.textStyles.title4.copy(
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                        LocalContentColor provides MiuixTheme.colorScheme.onBackground,
+                        MaterialLocalContentColor provides MiuixTheme.colorScheme.onBackground,
+                        MaterialLocalTextStyle provides titleStyle,
                     ) {
-                        val textStyle = MaterialTheme.typography.headlineSmall
-                        ProvideTextStyle(textStyle) {
-                            Box(
-                                // Align the title to the center when an icon is present.
-                                Modifier
-                                    .padding(TitlePadding)
-                                    .align(
-                                        if (icon == null) {
-                                            Alignment.Start
-                                        } else {
-                                            Alignment.CenterHorizontally
-                                        },
-                                    ),
-                            ) {
-                                title()
-                            }
+                        Box(
+                            Modifier
+                                .padding(TitlePadding)
+                                .semantics { heading() }
+                                .align(Alignment.CenterHorizontally),
+                        ) {
+                            title()
                         }
                     }
                 }
@@ -138,4 +142,3 @@ private val TitlePadding = PaddingValues(bottom = 16.dp)
 private val TextPadding = PaddingValues(bottom = 24.dp)
 
 private val MinWidth = 280.dp
-private val MaxWidth = 560.dp

@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">Mihon</string>
 
     <!-- Generic strings -->
+    <string name="pref_glass_blur">Glass blur</string>
     <string name="miuix_pull_to_refresh">Pull down to refresh</string>
     <string name="miuix_release_to_refresh">Release to refresh</string>
     <string name="miuix_refreshing">Refreshing…</string>
@@ -74,6 +75,9 @@
     <string name="action_sort_tracker_score">Tracker score</string>
     <string name="action_sort_random">Random</string>
     <string name="action_search">Search</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_expand_navigation">Expand navigation</string>
+    <string name="action_collapse_navigation">Collapse navigation</string>
     <string name="action_search_hint">Search…</string>
     <string name="action_search_settings">Search settings</string>
     <string name="action_global_search">Global search</string>
@@ -705,6 +709,8 @@
     <string name="version">Version</string>
     <string name="whats_new">What\'s new</string>
     <string name="licenses">Open source licenses</string>
+    <string name="license_source_code">Source code</string>
+    <string name="license_sponsor">Sponsor</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="check_for_updates">Check for updates</string>
 
@@ -1104,4 +1110,17 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+
+    <string name="reader_chapters_directory">Contents</string>
+    <string name="reader_chapters_sort_ascending">Ascending</string>
+    <string name="reader_chapters_sort_descending">Descending</string>
+    <string name="reader_chapters_hide">Hide</string>
+    <string name="reader_chapters_unhide">Cancel</string>
+    <string name="reader_chapters_manage_hidden">Hide</string>
+    <string name="reader_chapters_locate_current">Locate</string>
+    <string name="reader_chapters_show_hidden">Show hidden (%1$d)</string>
+    <string name="reader_chapters_hidden_badge">Hidden</string>
+    <string name="reader_chapters_unhide_all">Unhide all</string>
+    <string name="reader_chapters_count">%1$d chapters</string>
+    <string name="reader_chapters_all_hidden">All chapters are hidden</string>
 </resources>

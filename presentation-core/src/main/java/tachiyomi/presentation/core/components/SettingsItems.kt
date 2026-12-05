@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,21 +28,21 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.miuix.AppGlassDropdownPreference
+import tachiyomi.presentation.core.components.miuix.OutlinedTextField
+import tachiyomi.presentation.core.components.miuix.rememberSyncedTextFieldState
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.miuixScroll
@@ -51,11 +51,12 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.PageDown
+import top.yukonga.miuix.kmp.icon.glass.PageUp
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -73,14 +74,14 @@ fun HeadingItem(labelRes: StringResource) {
 
 @Composable
 fun HeadingItem(text: String) {
-    SmallTitle(text = text)
+    SmallTitle(text = text, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
 fun SortItem(label: String, sortDescending: Boolean?, onClick: () -> Unit) {
     val arrowIcon = when (sortDescending) {
-        true -> MaterialSymbols.Rounded.ArrowDownward
-        false -> MaterialSymbols.Rounded.ArrowUpward
+        true -> MiuixIcons.Glass.PageDown
+        false -> MiuixIcons.Glass.PageUp
         null -> null
     }
 
@@ -211,38 +212,13 @@ fun BaseSliderItem(
 }
 
 @Composable
-@PreviewLightDark
-fun SliderItemPreview() {
-    val dark = isSystemInDarkTheme()
-    val controller = remember(dark) {
-        ThemeController(if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light)
-    }
-    MiuixTheme(controller = controller) {
-        var value by remember { mutableIntStateOf(0) }
-        top.yukonga.miuix.kmp.basic.Surface {
-            BaseSliderItem(
-                value = value,
-                valueRange = 0..10,
-                title = "Item per row",
-                valueString = if (value == 0) "Auto" else value.toString(),
-                onChange = { value = it },
-                modifier = Modifier.padding(
-                    horizontal = SettingsItemsPaddings.Horizontal,
-                    vertical = SettingsItemsPaddings.Vertical,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
 fun SelectItem(
     label: String,
     options: Array<out Any?>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    WindowDropdownPreference(
+    AppGlassDropdownPreference(
         title = label,
         items = options.map { it.toString() },
         selectedIndex = selectedIndex,
@@ -304,14 +280,13 @@ fun TriStateItem(
 
 @Composable
 fun TextItem(label: String, value: String, onChange: (String) -> Unit) {
-    TextField(
+    OutlinedTextField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
-        label = label,
-        value = value,
-        onValueChange = onChange,
-        singleLine = true,
+        labelText = label,
+        state = rememberSyncedTextFieldState(value, onChange),
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
 
@@ -326,8 +301,8 @@ fun SettingsChipRow(labelRes: StringResource, content: @Composable FlowRowScope.
                 end = SettingsItemsPaddings.Horizontal,
                 bottom = SettingsItemsPaddings.Vertical,
             ),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
+            verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
             content = content,
         )
     }
@@ -347,8 +322,8 @@ fun SettingsIconGrid(labelRes: StringResource, content: LazyGridScope.() -> Unit
                 )
                 .miuixScroll(),
             overscrollEffect = null,
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
             content = content,
         )
     }

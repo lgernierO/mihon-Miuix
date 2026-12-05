@@ -2,7 +2,6 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,8 +28,10 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
+import eu.kanade.presentation.browse.components.BrowseActionIcon
 import eu.kanade.presentation.browse.components.ExtensionIcon
 import eu.kanade.presentation.browse.components.ExtensionPill
+import eu.kanade.presentation.browse.components.extensionActionIconSize
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
@@ -46,14 +44,6 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.domain.extension.model.ExtensionStore
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Settings
-import mihon.icons.materialsymbols.rounded.VerifiedUser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
@@ -93,9 +83,9 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.components.miuix.AlertDialog
-import tachiyomi.presentation.core.components.miuix.Button
 import tachiyomi.presentation.core.components.miuix.CircularProgressIndicator
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.CompactButton
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
@@ -104,12 +94,23 @@ import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.plus
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Download
+import top.yukonga.miuix.kmp.icon.glass.GlobalVpn
+import top.yukonga.miuix.kmp.icon.glass.Info
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
+import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ExtensionScreen(
     state: ExtensionsViewModel.State,
     contentPadding: PaddingValues,
+    listState: LazyListState,
     searchQuery: String?,
     onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
@@ -143,7 +144,7 @@ fun ExtensionScreen(
                     actions = listOf(
                         EmptyScreenAction(
                             stringRes = MR.strings.extensionStores,
-                            icon = MaterialSymbols.Rounded.Settings,
+                            icon = MiuixIcons.Glass.SettingsOutline,
                             onClick = { navigator.push(ExtensionStoresScreen()) },
                         ),
                     ),
@@ -153,6 +154,7 @@ fun ExtensionScreen(
                 ExtensionContent(
                     state = state,
                     contentPadding = contentPadding,
+                    listState = listState,
                     onLongClickItem = onLongClickItem,
                     onClickItemCancel = onClickItemCancel,
                     onOpenWebView = onOpenWebView,
@@ -172,6 +174,7 @@ fun ExtensionScreen(
 private fun ExtensionContent(
     state: ExtensionsViewModel.State,
     contentPadding: PaddingValues,
+    listState: LazyListState,
     onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
     onOpenWebView: (Extension.Available) -> Unit,
@@ -187,6 +190,7 @@ private fun ExtensionContent(
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
 
     FastScrollLazyColumn(
+        state = listState,
         contentPadding = contentPadding + topSmallPaddingValues,
     ) {
         if (!installGranted && state.installer?.requiresSystemPermission == true) {
@@ -210,13 +214,11 @@ private fun ExtensionContent(
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
                                 {
-                                    Button(onClick = { onClickUpdateAll() }) {
-                                        Text(
-                                            text = stringResource(MR.strings.ext_update_all),
-                                            style = LocalTextStyle.current.copy(
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                            ),
-                                        )
+                                    CompactButton(
+                                        onClick = onClickUpdateAll,
+                                        colors = ButtonDefaults.buttonColorsPrimary(),
+                                    ) {
+                                        Text(text = stringResource(MR.strings.ext_update_all))
                                     }
                                 }
                             } else {
@@ -300,11 +302,9 @@ private fun ExtensionContent(
             ExtensionTrustDialog(
                 onClickConfirm = {
                     onTrustExtension(extension)
-                    dismiss()
                 },
                 onClickDismiss = {
                     onUninstallExtension(extension)
-                    dismiss()
                 },
                 onDismissRequest = dismiss,
             )
@@ -313,7 +313,6 @@ private fun ExtensionContent(
                 reason = extension.reason,
                 onClickUninstall = {
                     onUninstallExtension(extension)
-                    dismiss()
                 },
                 onDismissRequest = dismiss,
             )
@@ -371,13 +370,13 @@ private fun ExtensionItemContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(start = MaterialTheme.padding.medium),
+        modifier = modifier.padding(start = MiuixTheme.padding.medium),
     ) {
         Text(
             text = extension.name,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
         )
 
         if (store != null) {
@@ -385,8 +384,8 @@ private fun ExtensionItemContent(
                 text = store.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
 
@@ -438,8 +437,8 @@ private fun ExtensionItemMetadata(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall / 2),
+        horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.extraSmall / 2),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         val facts = listOfNotNull(
@@ -454,8 +453,8 @@ private fun ExtensionItemMetadata(
                 text = facts.joinToString(" \u2022 "),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
 
@@ -465,18 +464,18 @@ private fun ExtensionItemMetadata(
                 InstallStep.Downloading -> MR.strings.ext_downloading
                 InstallStep.Installing -> MR.strings.ext_installing
                 else -> null
-            }?.let { it to MaterialTheme.colorScheme.primary },
+            }?.let { it to MiuixTheme.colorScheme.primary },
             when {
                 extension is Extension.NotLoaded ->
-                    extension.reason.labelRes?.let { it to MaterialTheme.colorScheme.error }
+                    extension.reason.labelRes?.let { it to MiuixTheme.colorScheme.error }
                 extension is Extension.Loaded && extension.isObsolete ->
-                    MR.strings.ext_obsolete to MaterialTheme.colorScheme.error
+                    MR.strings.ext_obsolete to MiuixTheme.colorScheme.error
                 else -> null
             },
             extension.contentWarning.label?.let { it.title to it.color },
             (extension as? Extension.Loaded)
                 ?.takeIf { !it.isShared }
-                ?.let { MR.strings.ext_installer_private to MaterialTheme.colorScheme.onSurfaceVariant },
+                ?.let { MR.strings.ext_installer_private to MiuixTheme.colorScheme.onSurfaceVariantSummary },
         )
         notable.forEach { (label, color) ->
             ExtensionPill(text = stringResource(label), color = color)
@@ -495,14 +494,15 @@ private fun ExtensionItemActions(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!installStep.isCompleted()) {
-            IconButton(onClick = { onClickItemCancel(extension) }) {
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.Close,
+            CompactIconButton(onClick = { onClickItemCancel(extension) }) {
+                BrowseActionIcon(
+                    imageVector = MiuixIcons.Glass.Close,
                     contentDescription = stringResource(MR.strings.action_cancel),
+                    size = MiuixIcons.Glass.Close.extensionActionIconSize(),
                 )
             }
             return@Row
@@ -510,33 +510,41 @@ private fun ExtensionItemActions(
 
         val secondaryAction = when (extension) {
             is Extension.Available -> {
-                (MaterialSymbols.Rounded.Public to MR.strings.action_open_in_web_view)
+                (MiuixIcons.Glass.GlobalVpn to MR.strings.action_open_in_web_view)
                     .takeIf { extension.sources.isNotEmpty() }
             }
-            is Extension.Loaded -> MaterialSymbols.Rounded.Settings to MR.strings.action_settings
+            is Extension.Loaded -> MiuixIcons.Glass.SettingsOutline to MR.strings.action_settings
             is Extension.NotLoaded -> if (extension.reason is Extension.NotLoaded.Reason.Untrusted) {
-                MaterialSymbols.Rounded.VerifiedUser to MR.strings.ext_trust
+                MiuixIcons.Glass.SecurityStatus to MR.strings.ext_trust
             } else {
-                MaterialSymbols.Rounded.Info to MR.strings.ext_not_loaded_details
+                MiuixIcons.Glass.Info to MR.strings.ext_not_loaded_details
             }
         }
         secondaryAction?.let { (icon, label) ->
-            IconButton(onClick = { onClickItemSecondaryAction(extension) }) {
-                Icon(imageVector = icon, contentDescription = stringResource(label))
+            CompactIconButton(onClick = { onClickItemSecondaryAction(extension) }) {
+                BrowseActionIcon(
+                    imageVector = icon,
+                    contentDescription = stringResource(label),
+                    size = icon.extensionActionIconSize(),
+                )
             }
         }
 
         val action = when {
-            installStep == InstallStep.Error -> MaterialSymbols.Rounded.Refresh to MR.strings.action_retry
-            extension is Extension.Available -> MaterialSymbols.Rounded.Download to MR.strings.ext_install
+            installStep == InstallStep.Error -> MiuixIcons.Glass.Refresh to MR.strings.action_retry
+            extension is Extension.Available -> MiuixIcons.Glass.Download to MR.strings.ext_install
             extension is Extension.Installed && extension.hasUpdate -> {
-                MaterialSymbols.Rounded.Download to MR.strings.ext_update
+                MiuixIcons.Glass.Download to MR.strings.ext_update
             }
             else -> null
         }
         action?.let { (icon, label) ->
-            IconButton(onClick = { onClickItemAction(extension) }) {
-                Icon(imageVector = icon, contentDescription = stringResource(label))
+            CompactIconButton(onClick = { onClickItemAction(extension) }) {
+                BrowseActionIcon(
+                    imageVector = icon,
+                    contentDescription = stringResource(label),
+                    size = icon.extensionActionIconSize(),
+                )
             }
         }
     }
@@ -562,7 +570,7 @@ private fun ExtensionHeader(
     action: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier = modifier.padding(horizontal = MaterialTheme.padding.medium),
+        modifier = modifier.padding(horizontal = MiuixTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -570,7 +578,7 @@ private fun ExtensionHeader(
             modifier = Modifier
                 .padding(vertical = 8.dp)
                 .weight(1f),
-            style = MaterialTheme.typography.header,
+            style = MiuixTheme.textStyles.header,
         )
         action()
     }
@@ -613,15 +621,15 @@ private fun ExtensionNotLoadedDialog(
             Text(text = stringResource(MR.strings.ext_not_loaded_dialog))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small)) {
                 Text(text = stringResource(reason.descriptionRes))
 
                 if (reason is Extension.NotLoaded.Reason.Failed) {
                     Text(
                         text = reason.message,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.footnote1,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
 
                     val context = LocalContext.current
@@ -640,12 +648,19 @@ private fun ExtensionNotLoadedDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onClickUninstall) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(
+                onClick = {
+                    onClickUninstall()
+                    dismiss()
+                },
+            ) {
                 Text(text = stringResource(MR.strings.ext_uninstall))
             }
         },
@@ -667,12 +682,24 @@ private fun ExtensionTrustDialog(
             Text(text = stringResource(MR.strings.untrusted_extension_message))
         },
         confirmButton = {
-            TextButton(onClick = onClickConfirm) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(
+                onClick = {
+                    onClickConfirm()
+                    dismiss()
+                },
+            ) {
                 Text(text = stringResource(MR.strings.ext_trust))
             }
         },
         dismissButton = {
-            TextButton(onClick = onClickDismiss) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(
+                onClick = {
+                    onClickDismiss()
+                    dismiss()
+                },
+            ) {
                 Text(text = stringResource(MR.strings.ext_uninstall))
             }
         },

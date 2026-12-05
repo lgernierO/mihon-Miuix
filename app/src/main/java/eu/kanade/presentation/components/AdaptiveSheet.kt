@@ -1,16 +1,14 @@
 package eu.kanade.presentation.components
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.lifecycle.DisposableEffectIgnoringConfiguration
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
-import eu.kanade.presentation.util.ScreenTransition
+import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
@@ -28,13 +26,9 @@ fun NavigatorAdaptiveSheet(
                 onDismissRequest = onDismissRequest,
                 enableImplicitDismiss = enableSwipeDismiss(sheetNavigator),
             ) {
-                ScreenTransition(
-                    navigator = sheetNavigator,
-                    transition = {
-                        fadeIn(animationSpec = tween(220, delayMillis = 90)) togetherWith
-                            fadeOut(animationSpec = tween(90))
-                    },
-                )
+                CompositionLocalProvider(LocalNavigator provides sheetNavigator) {
+                    DefaultNavigatorScreenTransition(navigator = sheetNavigator)
+                }
             }
 
             // Make sure screens are disposed no matter what
@@ -63,6 +57,7 @@ fun AdaptiveSheet(
     modifier: Modifier = Modifier,
     enableImplicitDismiss: Boolean = true,
     enableWindowDim: Boolean = true,
+    title: String? = null,
     content: @Composable () -> Unit,
 ) {
     val isTabletUi = isTabletUi()
@@ -73,6 +68,7 @@ fun AdaptiveSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         enableWindowDim = enableWindowDim,
+        title = title,
     ) {
         content()
     }

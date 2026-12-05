@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,16 +36,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.AppBarIcon
-import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DragHandle
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -63,16 +57,21 @@ import tachiyomi.i18n.action_sort
 import tachiyomi.i18n.cancel_all_for_series
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.miuix.DropdownMenuItem
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.AppGlassIconDropdownMenu
+import tachiyomi.presentation.core.components.miuix.CompactActionIcon
+import tachiyomi.presentation.core.components.miuix.CompactIconButtonSize
 import tachiyomi.presentation.core.components.miuix.LinearProgressIndicator
 import tachiyomi.presentation.core.components.miuix.Surface
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixScroll
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.glass.Menu
+import top.yukonga.miuix.kmp.icon.glass.More
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DownloadQueueList(
@@ -292,12 +291,12 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
     onDragStopped: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.padding(top = MaterialTheme.padding.small),
+        modifier = Modifier.padding(top = MiuixTheme.padding.small),
         color = listItemContainerColor(isDragging),
         shadowElevation = listItemElevation(isDragging),
     ) {
         Row(
-            modifier = Modifier.padding(end = MaterialTheme.padding.small),
+            modifier = Modifier.padding(end = MiuixTheme.padding.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ListGroupHeader(
@@ -333,8 +332,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = MaterialTheme.padding.small,
-                end = MaterialTheme.padding.extraSmall,
+                start = MiuixTheme.padding.small,
+                end = MiuixTheme.padding.extraSmall,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -342,22 +341,22 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = MaterialTheme.padding.small),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    .padding(vertical = MiuixTheme.padding.small),
+                verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.extraSmall),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small)) {
                     Text(
                         text = download.manga.title,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MiuixTheme.textStyles.body1,
                     )
                     progress?.let {
                         Text(
                             text = "${it.downloadedPages}/${it.pageCount}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.body2,
                         )
                     }
                 }
@@ -365,13 +364,13 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                     text = download.chapter.name,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MiuixTheme.textStyles.body2,
                 )
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = MaterialTheme.padding.extraSmall),
+                        .padding(top = MiuixTheme.padding.extraSmall),
                 )
             }
             DownloadQueueItemMenu(
@@ -398,7 +397,7 @@ private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit,
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.DragHandle,
+            imageVector = MiuixIcons.Glass.Menu,
             contentDescription = stringResource(MR.strings.action_sort),
             modifier = Modifier.size(20.dp),
         )
@@ -414,77 +413,66 @@ private fun DownloadQueueItemMenu(
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val closeMenu = { expanded = false }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            AppBarIcon(
-                imageVector = MiuixIcons.More,
-                contentDescription = stringResource(MR.strings.action_menu),
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
-            if (canMoveToTop) {
-                DropdownMenuItem(
+    val items = buildList {
+        if (canMoveToTop) {
+            add(
+                DropdownItem(
                     text = stringResource(MR.strings.action_move_to_top),
-                    onClick = {
-                        closeMenu()
-                        onMove(true)
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = stringResource(MR.strings.action_move_to_top_all_for_series),
-                onClick = {
-                    closeMenu()
-                    onMoveSeries(true)
-                },
-            )
-            if (canMoveToBottom) {
-                DropdownMenuItem(
-                    text = stringResource(MR.strings.action_move_to_bottom),
-                    onClick = {
-                        closeMenu()
-                        onMove(false)
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = stringResource(MR.strings.action_move_to_bottom_all_for_series),
-                onClick = {
-                    closeMenu()
-                    onMoveSeries(false)
-                },
-            )
-            DropdownMenuItem(
-                text = stringResource(MR.strings.action_cancel),
-                onClick = {
-                    closeMenu()
-                    onCancel()
-                },
-            )
-            DropdownMenuItem(
-                text = stringResource(MR.strings.cancel_all_for_series),
-                onClick = {
-                    closeMenu()
-                    onCancelSeries()
-                },
+                    onClick = { onMove(true) },
+                ),
             )
         }
+        add(
+            DropdownItem(
+                text = stringResource(MR.strings.action_move_to_top_all_for_series),
+                onClick = { onMoveSeries(true) },
+            ),
+        )
+        if (canMoveToBottom) {
+            add(
+                DropdownItem(
+                    text = stringResource(MR.strings.action_move_to_bottom),
+                    onClick = { onMove(false) },
+                ),
+            )
+        }
+        add(
+            DropdownItem(
+                text = stringResource(MR.strings.action_move_to_bottom_all_for_series),
+                onClick = { onMoveSeries(false) },
+            ),
+        )
+        add(
+            DropdownItem(
+                text = stringResource(MR.strings.action_cancel),
+                onClick = onCancel,
+            ),
+        )
+        add(
+            DropdownItem(
+                text = stringResource(MR.strings.cancel_all_for_series),
+                onClick = onCancelSeries,
+            ),
+        )
+    }
+    AppGlassIconDropdownMenu(
+        entry = DropdownEntry(items = items),
+        size = CompactIconButtonSize,
+    ) {
+        CompactActionIcon(
+            imageVector = MiuixIcons.Glass.More,
+            contentDescription = stringResource(MR.strings.action_menu),
+        )
     }
 }
 
 // A neutral lifted surface while dragged, rather than Material's tertiaryContainer list tint
 @Composable
 private fun listItemContainerColor(isDragging: Boolean): Color {
-    return if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background
+    return if (isDragging) MiuixTheme.colorScheme.surfaceContainerHigh else MiuixTheme.colorScheme.surface
 }
 
-@Composable
-private fun listItemElevation(isDragging: Boolean): Dp {
-    val elevation = ListItemDefaults.elevation()
-    return if (isDragging) elevation.draggedElevation else elevation.elevation
-}
+private fun listItemElevation(isDragging: Boolean): Dp = if (isDragging) 4.dp else 0.dp
 
 private class PagesProgress(
     val pageCount: Int,

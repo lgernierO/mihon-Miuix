@@ -1,20 +1,23 @@
 package eu.kanade.presentation.reader.components
 
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -33,44 +36,39 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.isTabletUi
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.SkipNext
-import mihon.icons.materialsymbols.rounded.SkipPrevious
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_next_chapter
 import tachiyomi.i18n.action_previous_chapter
+import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.LocalMiuixBackdrop
 import tachiyomi.presentation.core.i18n.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalSlider
-import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 enum class ChapterNavigatorType {
-    HORIZONTAL_LTR,
-    HORIZONTAL_RTL,
     VERTICAL_LEFT,
     VERTICAL_RIGHT,
-    ;
-
-    fun isHorizontal() = this in setOf(HORIZONTAL_LTR, HORIZONTAL_RTL)
 }
 
 @Composable
@@ -95,7 +93,6 @@ fun ChapterNavigator(
     val currentOnFinished by rememberUpdatedState(onPageIndexChangeFinished)
     DisposableEffect(type, safeTotalPages) {
         onDispose {
-            // A direction or chapter change can remove an active slider before pointer release.
             if (dragging) {
                 dragging = false
                 currentOnFinished()
@@ -124,128 +121,30 @@ fun ChapterNavigator(
     }
 
     val isTabletUi = isTabletUi()
-    val mainAxisPadding = if (isTabletUi) 24.dp else 12.dp
+    val mainAxisPadding = if (isTabletUi) 20.dp else 12.dp
+    val activePage = if (dragging) dragValue.roundToInt() else displayedPage
 
-    val backgroundColor = MiuixTheme.colorScheme.surfaceContainer
-
-    if (type.isHorizontal()) {
-        HorizontalChapterNavigator(
-            isRtl = type == ChapterNavigatorType.HORIZONTAL_RTL,
-            value = dragValue,
-            onNextChapter = onNextChapter,
-            enabledNext = enabledNext,
-            onPreviousChapter = onPreviousChapter,
-            enabledPrevious = enabledPrevious,
-            currentPage = if (dragging) dragValue.roundToInt() else displayedPage,
-            totalPages = safeTotalPages,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            onAccessibleValueChange = onAccessibleValueChange,
-            mainAxisPadding = mainAxisPadding,
-            modifier = modifier,
-        )
-    } else {
-        VerticalChapterNavigator(
-            value = dragValue,
-            onNextChapter = onNextChapter,
-            enabledNext = enabledNext,
-            onPreviousChapter = onPreviousChapter,
-            enabledPrevious = enabledPrevious,
-            currentPage = if (dragging) dragValue.roundToInt() else displayedPage,
-            totalPages = safeTotalPages,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            onAccessibleValueChange = onAccessibleValueChange,
-            mainAxisPadding = mainAxisPadding,
-            backgroundColor = backgroundColor,
-            modifier = modifier,
-        )
-    }
-}
-
-@Composable
-private fun HorizontalChapterNavigator(
-    isRtl: Boolean,
-    value: Float,
-    onNextChapter: () -> Unit,
-    enabledNext: Boolean,
-    onPreviousChapter: () -> Unit,
-    enabledPrevious: Boolean,
-    currentPage: Int,
-    totalPages: Int,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    onAccessibleValueChange: (Float) -> Boolean,
-    mainAxisPadding: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-
-    // The reading direction remains independent from the system layout direction.
-    CompositionLocalProvider(
-        LocalLayoutDirection provides LayoutDirection.Ltr,
-        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
-    ) {
-        Box(
-            modifier = modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .widthIn(max = 680.dp)
-                .fillMaxWidth()
-                .padding(horizontal = mainAxisPadding + 4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NavigatorButton(
-                    enabled = if (isRtl) enabledNext else enabledPrevious,
-                    onClick = if (isRtl) onNextChapter else onPreviousChapter,
-                    imageVector = MaterialSymbols.Rounded.SkipPrevious,
-                    contentDescription = stringResource(
-                        if (isRtl) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
-                    ),
-                )
-                if (totalPages > 1) {
-                    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                        Row(
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            NavigatorPageNumber(currentPage, totalPages)
-                            Slider(
-                                value = value,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 8.dp)
-                                    .semantics { setProgress(action = onAccessibleValueChange) },
-                                onValueChange = onValueChange,
-                                valueRange = 1f..totalPages.toFloat(),
-                                steps = (totalPages - 2).coerceAtLeast(0),
-                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                                onValueChangeFinished = onValueChangeFinished,
-                            )
-                            Text(text = totalPages.toString(), style = MiuixTheme.textStyles.body2)
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                NavigatorButton(
-                    enabled = if (isRtl) enabledPrevious else enabledNext,
-                    onClick = if (isRtl) onPreviousChapter else onNextChapter,
-                    imageVector = MaterialSymbols.Rounded.SkipNext,
-                    contentDescription = stringResource(
-                        if (isRtl) MR.strings.action_previous_chapter else MR.strings.action_next_chapter,
-                    ),
-                )
-            }
-        }
-    }
+    VerticalChapterNavigator(
+        value = dragValue,
+        dragging = dragging,
+        onNextChapter = onNextChapter,
+        enabledNext = enabledNext,
+        onPreviousChapter = onPreviousChapter,
+        enabledPrevious = enabledPrevious,
+        currentPage = activePage,
+        totalPages = safeTotalPages,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        onAccessibleValueChange = onAccessibleValueChange,
+        mainAxisPadding = mainAxisPadding,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun VerticalChapterNavigator(
     value: Float,
+    dragging: Boolean,
     onNextChapter: () -> Unit,
     enabledNext: Boolean,
     onPreviousChapter: () -> Unit,
@@ -256,125 +155,207 @@ private fun VerticalChapterNavigator(
     onValueChangeFinished: () -> Unit,
     onAccessibleValueChange: (Float) -> Boolean,
     mainAxisPadding: Dp,
-    backgroundColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier
+    val capsuleShape = remember {
+        GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
+    }
+    val hasSlider = totalPages > 1
+    val containerModifier = if (hasSlider) {
+        modifier
             .fillMaxHeight()
-            .padding(vertical = mainAxisPadding),
-        insideMargin = PaddingValues(vertical = 4.dp),
-        colors = CardDefaults.defaultColors(
-            color = backgroundColor,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-        ),
+            .heightIn(min = 216.dp, max = 440.dp)
+    } else {
+        modifier.heightIn(min = 112.dp)
+    }
+
+    Row(
+        modifier = containerModifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        GlassFloatingToolbar(
+            modifier = if (hasSlider) Modifier.fillMaxHeight() else Modifier,
+            backdrop = LocalMiuixBackdrop.current,
+            shape = capsuleShape,
+            outSidePadding = PaddingValues(vertical = mainAxisPadding),
+            material = GlassNavigationBarDefaults.material(),
+            stroke = GlassNavigationBarDefaults.stroke(),
+            shadow = GlassShadows.Float,
         ) {
-            NavigatorButton(
-                enabled = enabledPrevious,
-                onClick = onPreviousChapter,
-                imageVector = MaterialSymbols.Rounded.SkipPrevious,
-                contentDescription = stringResource(MR.strings.action_previous_chapter),
-                iconModifier = Modifier.rotate(90f),
-            )
-            if (totalPages > 1) {
-                Column(
-                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    NavigatorPageNumber(currentPage, totalPages)
-                    VerticalSlider(
-                        value = value,
+            Column(
+                modifier = (if (hasSlider) Modifier.fillMaxHeight() else Modifier)
+                    .width(46.dp)
+                    .padding(horizontal = 5.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            ) {
+                NavigatorChapterButton(
+                    enabled = enabledPrevious,
+                    onClick = onPreviousChapter,
+                    imageVector = MiuixIcons.Glass.ChevronBackward,
+                    contentDescription = stringResource(MR.strings.action_previous_chapter),
+                    iconModifier = Modifier.rotate(90f),
+                )
+                if (hasSlider) {
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(vertical = 8.dp)
-                            .semantics { setProgress(action = onAccessibleValueChange) },
-                        onValueChange = onValueChange,
-                        valueRange = 1f..totalPages.toFloat(),
-                        steps = (totalPages - 2).coerceAtLeast(0),
-                        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                        reverseDirection = true,
-                        onValueChangeFinished = onValueChangeFinished,
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        VerticalPageBadge(
+                            currentPage = currentPage,
+                        )
+                        VerticalSlider(
+                            value = value,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { setProgress(action = onAccessibleValueChange) },
+                            onValueChange = onValueChange,
+                            valueRange = 1f..totalPages.toFloat(),
+                            steps = (totalPages - 2).coerceAtLeast(0),
+                            width = 16.dp,
+                            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                            reverseDirection = true,
+                            onValueChangeFinished = onValueChangeFinished,
+                        )
+                        VerticalTotalPageLabel(totalPages = totalPages)
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(1.dp)
+                            .background(
+                                MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.65f),
+                                capsuleShape,
+                            ),
                     )
-                    Text(text = totalPages.toString(), style = MiuixTheme.textStyles.body2)
                 }
-            } else {
-                Spacer(Modifier.weight(1f))
+                NavigatorChapterButton(
+                    enabled = enabledNext,
+                    onClick = onNextChapter,
+                    imageVector = MiuixIcons.Glass.ChevronBackward,
+                    contentDescription = stringResource(MR.strings.action_next_chapter),
+                    iconModifier = Modifier.rotate(-90f),
+                )
             }
-            NavigatorButton(
-                enabled = enabledNext,
-                onClick = onNextChapter,
-                imageVector = MaterialSymbols.Rounded.SkipNext,
-                contentDescription = stringResource(MR.strings.action_next_chapter),
-                iconModifier = Modifier.rotate(90f),
+        }
+
+        CapturedAnimatedVisibility(
+            visible = dragging && hasSlider,
+            enter = fadeIn(GlassMotion.fadeIn()) + scaleIn(GlassMotion.scaleIn(), initialScale = 0.88f),
+            exit = fadeOut(GlassMotion.fadeOut()) + scaleOut(GlassMotion.scaleOut(), targetScale = 0.9f),
+        ) {
+            ScrubbingPagePill(currentPage = currentPage, totalPages = totalPages)
+        }
+    }
+}
+
+@Composable
+private fun VerticalPageBadge(
+    currentPage: Int,
+) {
+    Text(
+        text = currentPage.toString(),
+        style = MiuixTheme.textStyles.footnote2.copy(
+            fontWeight = FontWeight.SemiBold,
+            fontFeatureSettings = "tnum",
+        ),
+        color = MiuixTheme.colorScheme.onSurface,
+        maxLines = 1,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun VerticalTotalPageLabel(totalPages: Int) {
+    Text(
+        text = totalPages.toString(),
+        style = MiuixTheme.textStyles.footnote2.copy(
+            fontWeight = FontWeight.Medium,
+            fontFeatureSettings = "tnum",
+        ),
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        maxLines = 1,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun ScrubbingPagePill(
+    currentPage: Int,
+    totalPages: Int,
+) {
+    val pillShape = remember {
+        GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
+    }
+    GlassFloatingToolbar(
+        backdrop = LocalMiuixBackdrop.current,
+        shape = pillShape,
+        outSidePadding = PaddingValues(0.dp),
+        material = GlassNavigationBarDefaults.material(),
+        stroke = GlassNavigationBarDefaults.stroke(),
+        shadow = GlassShadows.Float,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = currentPage.toString(),
+                style = MiuixTheme.textStyles.body2.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MiuixTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "/ $totalPages",
+                style = MiuixTheme.textStyles.footnote1.copy(fontFeatureSettings = "tnum"),
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
     }
 }
 
 @Composable
-private fun NavigatorButton(
+private fun NavigatorChapterButton(
     onClick: () -> Unit,
     enabled: Boolean,
     imageVector: ImageVector,
     contentDescription: String,
     iconModifier: Modifier = Modifier,
 ) {
+    val colors = MiuixTheme.colorScheme
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        minWidth = 48.dp,
-        minHeight = 48.dp,
+        size = 34.dp,
+        backgroundColor = if (enabled) {
+            colors.secondaryContainer.copy(alpha = 0.62f)
+        } else {
+            Color.Transparent
+        },
         modifier = Modifier.semantics {
             role = Role.Button
             if (!enabled) disabled()
         },
     ) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-            modifier = iconModifier.size(24.dp),
-            tint = if (enabled) {
-                LocalContentColor.current
-            } else {
-                MiuixTheme.colorScheme.disabledOnSurface
-            },
-        )
-    }
-}
-
-@Composable
-private fun NavigatorPageNumber(currentPage: Int, totalPages: Int) {
-    Box(contentAlignment = Alignment.Center) {
-        // Reserve the maximum digit width without adding a second accessible page label.
-        Text(
-            text = totalPages.toString(),
-            modifier = Modifier.clearAndSetSemantics {},
-            color = Color.Transparent,
-            style = MiuixTheme.textStyles.body2,
-        )
-        Text(text = currentPage.toString(), style = MiuixTheme.textStyles.body2)
-    }
-}
-
-@Preview
-@Composable
-private fun ChapterNavigatorPreview() {
-    var currentPage by remember { mutableIntStateOf(1) }
-    TachiyomiPreviewTheme {
-        ChapterNavigator(
-            type = ChapterNavigatorType.VERTICAL_RIGHT,
-            onNextChapter = {},
-            enabledNext = true,
-            onPreviousChapter = {},
-            enabledPrevious = true,
-            currentPage = currentPage,
-            totalPages = 10,
-            onPageIndexChange = { currentPage = (it + 1) },
-            onPageIndexChangeFinished = {},
-        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+                modifier = iconModifier.size(18.dp),
+                tint = if (enabled) {
+                    colors.onSurfaceContainer
+                } else {
+                    colors.disabledOnSecondaryVariant
+                },
+            )
+        }
     }
 }

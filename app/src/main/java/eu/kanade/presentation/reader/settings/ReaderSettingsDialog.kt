@@ -1,6 +1,9 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
@@ -8,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
@@ -16,9 +21,11 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.custom_filter
 import tachiyomi.i18n.pref_category_general
 import tachiyomi.i18n.pref_category_reading_mode
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixVerticalScroll
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassCard
 
 @Composable
 fun ReaderSettingsDialog(
@@ -35,8 +42,6 @@ fun ReaderSettingsDialog(
     val pagerState = rememberPagerState { tabTitles.size }
     val isFilterPage = pagerState.settledPage == 2
 
-    // Pager pages can be composed together during a transition. Synchronize the preview once
-    // from the settled selection rather than running competing effects in each page.
     LaunchedEffect(isFilterPage) {
         if (isFilterPage) onHideMenus() else onShowMenus()
     }
@@ -55,16 +60,38 @@ fun ReaderSettingsDialog(
                 .fillMaxWidth()
                 .miuixVerticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = TabbedDialogPaddings.Vertical),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                when (page) {
-                    0 -> ReadingModePage(viewModel)
-                    1 -> GeneralPage(viewModel)
-                    2 -> ColorFilterPage(viewModel)
-                }
+            when (page) {
+                0 -> ReadingModePage(viewModel)
+                1 -> GeneralPage(viewModel)
+                2 -> ColorFilterPage(viewModel)
             }
         }
+    }
+}
+
+@Composable
+internal fun ReaderSettingsGroupCard(
+    title: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (title != null) {
+            SmallTitle(
+                text = title,
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 20.dp,
+            colors = popupCardColors(),
+            content = content,
+        )
     }
 }

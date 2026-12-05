@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val UpcomingItemHeight = 96.dp
 
@@ -32,11 +32,11 @@ fun UpcomingItem(
             .clickable(onClick = onClick)
             .heightIn(min = UpcomingItemHeight)
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                horizontal = MiuixTheme.padding.medium,
+                vertical = MiuixTheme.padding.small,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
+        horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.large),
     ) {
         MangaCover.Book(
             modifier = Modifier.height(UpcomingItemHeight - 16.dp),
@@ -48,7 +48,7 @@ fun UpcomingItem(
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body1,
         )
     }
 }

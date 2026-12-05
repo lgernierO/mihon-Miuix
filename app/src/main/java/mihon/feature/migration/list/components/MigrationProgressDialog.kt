@@ -1,7 +1,6 @@
 package mihon.feature.migration.list.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.window.DialogProperties
@@ -28,8 +27,7 @@ fun MigrationProgressDialog(
         text = {
             if (!progress.isNaN()) {
                 val progressAnimated by animateFloatAsState(
-                    targetValue = progress,
-                    animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                    targetValue = progress.coerceIn(0f, 1f),
                     label = "migration_progress",
                 )
                 LinearProgressIndicator(

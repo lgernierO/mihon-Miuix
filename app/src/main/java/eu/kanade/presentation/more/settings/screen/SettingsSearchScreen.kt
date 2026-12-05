@@ -3,92 +3,101 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.presentation.util.Screen
 import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_search_settings
 import tachiyomi.i18n.no_results_found
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
-import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.miuix.LocalMiuixGlassEnabled
+import tachiyomi.presentation.core.components.miuix.navigationRailContentPadding
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
-class SettingsSearchScreen : Screen() {
-
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val softKeyboardController = LocalSoftwareKeyboardController.current
+@Composable
+internal fun SettingsSearchOverlay(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (VoyagerScreen) -> Unit,
+) {
+    val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val topInsets = safeInsets.only(WindowInsetsSides.Top)
+    val horizontalInsets = safeInsets.only(WindowInsetsSides.Horizontal)
+    val listState = rememberLazyListState()
+    GlassSearchOverlay(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        label = stringResource(MR.strings.action_search_settings),
+        topInsets = topInsets,
+        blurEnabled = LocalMiuixGlassEnabled.current,
+        horizontalInsetsModifier = Modifier.navigationRailContentPadding().windowInsetsPadding(horizontalInsets),
+        searchIcon = MiuixIcons.Glass.Search,
+        closeIcon = MiuixIcons.Glass.Close,
+        scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + 6.dp,
+        scrollOffset = {
+            if (listState.firstVisibleItemIndex >
+                0
+            ) {
+                Float.MAX_VALUE
+            } else {
+                listState.firstVisibleItemScrollOffset.toFloat()
+            }
+        },
+    ) { query ->
+        val queryState = rememberUpdatedState(query)
         val focusManager = LocalFocusManager.current
-        val listState = rememberLazyListState()
-
-        // Hide keyboard on change screen
-        DisposableEffect(Unit) {
-            onDispose {
-                softKeyboardController?.hide()
-            }
-        }
-
-        // Hide keyboard on outside text field is touched
         LaunchedEffect(listState.isScrollInProgress) {
-            if (listState.isScrollInProgress) {
-                focusManager.clearFocus()
-            }
+            if (listState.isScrollInProgress) focusManager.clearFocus()
         }
-
-        var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-        Scaffold(
-            topBar = {
-                SearchToolbar(
-                    title = stringResource(MR.strings.action_search_settings),
-                    searchQuery = query,
-                    onChangeSearchQuery = { query = it.orEmpty() },
-                    onSearch = { focusManager.clearFocus() },
-                    onClickCloseSearch = { navigator.pop() },
-                    navigateUp = { navigator.pop() },
-                    placeholderText = stringResource(MR.strings.action_search_settings),
-                    scrollBehavior = it,
-                )
-            },
-        ) { contentPadding ->
-            SearchResult(
-                searchKey = { query },
-                listState = listState,
-                contentPadding = contentPadding,
-            ) { result ->
-                SearchableSettings.highlightKey = result.highlightKey
-                navigator.replace(result.route)
-            }
+        LaunchedEffect(query) { listState.requestScrollToItem(0) }
+        SearchResult(
+            searchKey = { queryState.value },
+            modifier = Modifier.navigationRailContentPadding()
+                .windowInsetsPadding(horizontalInsets.union(safeInsets.only(WindowInsetsSides.Bottom))),
+            listState = listState,
+            contentPadding = PaddingValues(
+                top = topInsets.asPaddingValues().calculateTopPadding() +
+                    GlassSearchOverlayDefaults.BarHeight + GlassSearchOverlayDefaults.VerticalPadding * 2,
+            ),
+        ) { result ->
+            SearchableSettings.highlightKey = result.highlightKey
+            onSelect(result.route)
         }
     }
 }
@@ -135,7 +144,8 @@ private fun SearchResult(
                         items = it.groupBy { result -> result.route }.entries.toList(),
                         key = { group -> group.key.key },
                     ) { group ->
-                        Card(
+                        GlassCard(
+                            colors = popupCardColors(),
                             modifier = Modifier
                                 .padding(horizontal = SearchGroupMargin)
                                 .padding(top = SearchGroupMargin),

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -17,13 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.components.miuix.AppGlassBottomSheet
+import tachiyomi.presentation.core.components.miuix.AppGlassDialog
 import tachiyomi.presentation.core.components.miuix.MiuixPopupSystemBars
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
- * Miuix owns the adaptive popup window, gestures and insets. The screen's existing tablet policy
- * chooses a centered dialog or the framework bottom sheet without another outer platform Dialog.
+ * Miuix owns popup gestures and insets. The screen's existing tablet policy chooses a centered
+ * glass dialog or a glass bottom sheet in the current window's popup host.
  */
 @Composable
 fun AdaptiveSheet(
@@ -32,6 +33,7 @@ fun AdaptiveSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     enableWindowDim: Boolean = true,
+    title: String? = null,
     content: @Composable () -> Unit,
 ) {
     var show by remember { mutableStateOf(true) }
@@ -41,10 +43,12 @@ fun AdaptiveSheet(
         null
     }
 
-    if (isTabletUi) {
-        WindowDialog(
+    val useDialog = remember { isTabletUi }
+    if (useDialog) {
+        AppGlassDialog(
             show = show,
             modifier = Modifier.selectionSheetHeight().then(modifier),
+            title = title,
             maxWidth = 460.dp,
             largeScreen = true,
             enableWindowDim = enableWindowDim,
@@ -56,21 +60,23 @@ fun AdaptiveSheet(
             content()
         }
     } else {
-        WindowBottomSheet(
+        AppGlassBottomSheet(
             show = show,
             modifier = Modifier.selectionSheetHeight().then(modifier),
+            title = title,
             sheetMaxWidth = 460.dp,
             insideMargin = DpSize(0.dp, 0.dp),
             allowDismiss = enableImplicitDismiss,
             enableWindowDim = enableWindowDim,
             onDismissRequest = requestDismiss,
             onDismissFinished = onDismissRequest,
-        ) {
+        ) { innerPadding ->
             val windowInsets = remember { MutableWindowInsets() }
             MiuixPopupSystemBars(windowInsets = windowInsets)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(innerPadding)
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing
                             .union(windowInsets)

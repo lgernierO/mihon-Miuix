@@ -113,6 +113,7 @@ import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 import java.io.File
 
 object SettingsAdvancedScreen : SearchableSettings {
@@ -419,17 +420,19 @@ object SettingsAdvancedScreen : SearchableSettings {
         val trustExtension = remember { context.appGraph.trustExtension }
 
         if (shizukuMissing) {
-            val dismiss = { shizukuMissing = false }
+            val onDismissRequest = { shizukuMissing = false }
             AlertDialog(
-                onDismissRequest = dismiss,
+                onDismissRequest = onDismissRequest,
                 title = { Text(text = stringResource(MR.strings.ext_installer_shizuku)) },
                 text = { Text(text = stringResource(MR.strings.ext_installer_shizuku_unavailable_dialog)) },
                 dismissButton = {
+                    val dismiss = LocalDismissState.current ?: onDismissRequest
                     TextButton(onClick = dismiss) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
                 },
                 confirmButton = {
+                    val dismiss = LocalDismissState.current ?: onDismissRequest
                     TextButton(
                         onClick = {
                             dismiss()

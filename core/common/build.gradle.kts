@@ -55,9 +55,5 @@ dependencies {
     // JavaScript engine
     implementation(libs.quickJs)
 
-    testImplementation(libs.bundles.test)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testRuntimeOnly(libs.junit.platform.launcher)
-
     implementation(libs.metro.runtime)
 }

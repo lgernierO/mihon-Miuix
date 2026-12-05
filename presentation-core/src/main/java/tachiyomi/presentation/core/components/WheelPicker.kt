@@ -40,11 +40,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.showSoftKeyboard
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -234,9 +234,9 @@ private fun <T> WheelPicker(
 object WheelPickerDefaults {
     @Composable
     fun Background(size: DpSize) {
-        Card(
+        GlassCard(
             modifier = Modifier.size(size.width, size.height / ROW_COUNT),
-            colors = CardDefaults.defaultColors(
+            colors = GlassCardDefaults.colors(
                 color = MiuixTheme.colorScheme.secondaryVariant,
                 contentColor = MiuixTheme.colorScheme.onSecondaryVariant,
             ),

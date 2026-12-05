@@ -22,6 +22,7 @@ import tachiyomi.i18n.gray_background
 import tachiyomi.i18n.pager_viewer
 import tachiyomi.i18n.pref_always_show_chapter_transition
 import tachiyomi.i18n.pref_category_display
+import tachiyomi.i18n.pref_category_general
 import tachiyomi.i18n.pref_category_reader
 import tachiyomi.i18n.pref_category_reading
 import tachiyomi.i18n.pref_create_folder_per_manga
@@ -74,7 +75,6 @@ import tachiyomi.i18n.pref_show_reading_mode_summary
 import tachiyomi.i18n.pref_skip_dupe_chapters
 import tachiyomi.i18n.pref_skip_filtered_chapters
 import tachiyomi.i18n.pref_skip_read_chapters
-import tachiyomi.i18n.pref_vertical_navigator
 import tachiyomi.i18n.pref_vertical_navigator_height
 import tachiyomi.i18n.pref_viewer_nav
 import tachiyomi.i18n.pref_viewer_type
@@ -101,39 +101,44 @@ object SettingsReaderScreen : SearchableSettings {
         val readerPref = remember { context.appGraph.readerPreferences }
 
         return listOf(
-            Preference.PreferenceItem.ListPreference(
-                preference = readerPref.defaultReadingMode,
-                entries = ReadingMode.entries.drop(1)
-                    .associate { it.flagValue to stringResource(it.stringRes) },
-                title = stringResource(MR.strings.pref_viewer_type),
-            ),
-            Preference.PreferenceItem.ListPreference(
-                preference = readerPref.doubleTapAnimSpeed,
-                entries = mapOf(
-                    1 to stringResource(MR.strings.double_tap_anim_speed_0),
-                    500 to stringResource(MR.strings.double_tap_anim_speed_normal),
-                    250 to stringResource(MR.strings.double_tap_anim_speed_fast),
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_category_general),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = readerPref.defaultReadingMode,
+                        entries = ReadingMode.entries.drop(1)
+                            .associate { it.flagValue to stringResource(it.stringRes) },
+                        title = stringResource(MR.strings.pref_viewer_type),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = readerPref.doubleTapAnimSpeed,
+                        entries = mapOf(
+                            1 to stringResource(MR.strings.double_tap_anim_speed_0),
+                            500 to stringResource(MR.strings.double_tap_anim_speed_normal),
+                            250 to stringResource(MR.strings.double_tap_anim_speed_fast),
+                        ),
+                        title = stringResource(MR.strings.pref_double_tap_anim_speed),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPref.showReadingMode,
+                        title = stringResource(MR.strings.pref_show_reading_mode),
+                        subtitle = stringResource(MR.strings.pref_show_reading_mode_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPref.showNavigationOverlayOnStart,
+                        title = stringResource(MR.strings.pref_show_navigation_mode),
+                        subtitle = stringResource(MR.strings.pref_show_navigation_mode_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPref.pageTransitions,
+                        title = stringResource(MR.strings.pref_page_transitions),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = readerPref.loadAheadOnlyOverWifi,
+                        title = stringResource(MR.strings.pref_load_ahead_only_over_wifi),
+                        subtitle = stringResource(MR.strings.pref_load_ahead_only_over_wifi_summary),
+                    ),
                 ),
-                title = stringResource(MR.strings.pref_double_tap_anim_speed),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.showReadingMode,
-                title = stringResource(MR.strings.pref_show_reading_mode),
-                subtitle = stringResource(MR.strings.pref_show_reading_mode_summary),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.showNavigationOverlayOnStart,
-                title = stringResource(MR.strings.pref_show_navigation_mode),
-                subtitle = stringResource(MR.strings.pref_show_navigation_mode_summary),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.pageTransitions,
-                title = stringResource(MR.strings.pref_page_transitions),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.loadAheadOnlyOverWifi,
-                title = stringResource(MR.strings.pref_load_ahead_only_over_wifi),
-                subtitle = stringResource(MR.strings.pref_load_ahead_only_over_wifi_summary),
             ),
             getDisplayGroup(readerPreferences = readerPref),
             getEInkGroup(readerPreferences = readerPref),
@@ -449,8 +454,6 @@ object SettingsReaderScreen : SearchableSettings {
         val readWithVolumeKeysPref = readerPreferences.readWithVolumeKeys
         val readWithVolumeKeys by readWithVolumeKeysPref.collectAsState()
 
-        val verticalNavigator by readerPreferences.verticalNavigator.collectAsState()
-
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_reader_navigation),
             preferenceItems = listOf(
@@ -463,23 +466,15 @@ object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_read_with_volume_keys_inverted),
                     visible = readWithVolumeKeys,
                 ),
-                Preference.PreferenceItem.MultiSelectListPreference(
-                    preference = readerPreferences.verticalNavigator,
-                    entries = ReadingMode.entries.filter { it != ReadingMode.DEFAULT }
-                        .associate { it to stringResource(it.stringRes) },
-                    title = stringResource(MR.strings.pref_vertical_navigator),
-                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.verticalNavigatorOnLeft,
                     title = stringResource(MR.strings.pref_webtoon_vertical_navigator_on_left),
-                    visible = verticalNavigator.isNotEmpty(),
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     preference = readerPreferences.verticalNavigatorHeight,
-                    valueRange = 65..100,
-                    steps = 6,
+                    valueRange = 50..90,
+                    steps = 7,
                     title = stringResource(MR.strings.pref_vertical_navigator_height),
-                    visible = verticalNavigator.isNotEmpty(),
                 ),
             ),
         )

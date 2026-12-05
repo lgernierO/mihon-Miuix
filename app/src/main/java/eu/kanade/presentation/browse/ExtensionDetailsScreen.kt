@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +37,6 @@ import eu.kanade.presentation.browse.components.ExtensionIcon
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActionIconSize
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -47,9 +44,6 @@ import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Eyeglasses2
-import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_disable_all
 import tachiyomi.i18n.action_enable_all
@@ -62,22 +56,34 @@ import tachiyomi.i18n.ext_installer_private
 import tachiyomi.i18n.ext_uninstall
 import tachiyomi.i18n.label_extension_info
 import tachiyomi.i18n.label_settings
+import tachiyomi.i18n.label_sources
 import tachiyomi.i18n.obsolete_extension_message
 import tachiyomi.i18n.pref_clear_cookies
 import tachiyomi.i18n.pref_incognito_mode
 import tachiyomi.i18n.pref_incognito_mode_extension_summary
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.groupedCardItems
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.AlertDialog
 import tachiyomi.presentation.core.components.miuix.Button
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.CompactActionIcon
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
 import tachiyomi.presentation.core.components.miuix.OutlinedButton
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Glasses
+import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ExtensionDetailsScreen(
@@ -183,16 +189,24 @@ private fun ExtensionDetails(
             )
         }
 
-        items(
-            items = sources,
-            key = { it.source.id },
-        ) { source ->
-            SourceSwitchPreference(
-                modifier = Modifier.animateItem(),
-                source = source,
-                onClickSourcePreferences = onClickSourcePreferences,
-                onClickSource = onClickSource,
-            )
+        if (sources.isNotEmpty()) {
+            item(key = "extension-sources-header", contentType = "header") {
+                SmallTitle(text = stringResource(MR.strings.label_sources))
+            }
+            groupedCardItems(
+                items = sources,
+                key = { it.source.id },
+                animateItem = true,
+            ) { source ->
+                SourceSwitchPreference(
+                    source = source,
+                    onClickSourcePreferences = onClickSourcePreferences,
+                    onClickSource = onClickSource,
+                )
+            }
+            item(key = "extension-sources-footer", contentType = "spacing") {
+                Spacer(Modifier.height(ExtensionDetailsSectionSpacing))
+            }
         }
     }
     if (showContentWarning && contentWarning != null) {
@@ -218,15 +232,16 @@ private fun DetailsHeader(
 ) {
     val context = LocalContext.current
     val contentWarning = extension.contentWarning.label
+    val cardColors = popupCardColors()
 
     Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.padding.medium)
+                .padding(horizontal = MiuixTheme.padding.medium)
                 .padding(
-                    top = MaterialTheme.padding.medium,
-                    bottom = MaterialTheme.padding.small,
+                    top = MiuixTheme.padding.medium,
+                    bottom = MiuixTheme.padding.small,
                 )
                 .clickable {
                     val extDebugInfo = buildString {
@@ -266,118 +281,140 @@ private fun DetailsHeader(
 
             Text(
                 text = extension.name,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MiuixTheme.textStyles.title3,
                 textAlign = TextAlign.Center,
             )
 
             Text(
                 text = extension.pkgName,
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
 
             extension.store?.let { store ->
                 Text(
                     text = store.name,
                     modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(GlassShape(8.dp))
                         .clickable(enabled = onClickStore != null) { onClickStore?.invoke() }
                         .padding(
-                            horizontal = MaterialTheme.padding.extraSmall,
-                            vertical = MaterialTheme.padding.extraSmall / 2,
+                            horizontal = MiuixTheme.padding.extraSmall,
+                            vertical = MiuixTheme.padding.extraSmall / 2,
                         ),
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MiuixTheme.textStyles.button,
+                    color = MiuixTheme.colorScheme.primary,
                 )
             }
 
             if ((extension as? Extension.Loaded)?.isShared == false) {
                 ExtensionPill(
                     text = stringResource(MR.strings.ext_installer_private),
-                    modifier = Modifier.padding(top = MaterialTheme.padding.small),
+                    modifier = Modifier.padding(top = MiuixTheme.padding.small),
                 )
             }
         }
 
-        Row(
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = MaterialTheme.padding.medium,
-                    vertical = MaterialTheme.padding.small,
-                ),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = ExtensionDetailsCardHorizontalMargin)
+                .padding(top = MiuixTheme.padding.small),
+            cornerRadius = ExtensionDetailsCardCornerRadius,
+            colors = cardColors,
         ) {
-            InfoText(
-                modifier = Modifier.weight(1f),
-                primaryText = extension.versionName,
-                secondaryText = stringResource(MR.strings.ext_info_version),
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            InfoText(
-                modifier = Modifier.weight(1f),
-                primaryText = LocaleHelper.getSourceDisplayName(extension.lang, context),
-                secondaryText = stringResource(MR.strings.ext_info_language),
-            )
-
-            if (contentWarning != null) {
-                Spacer(modifier = Modifier.width(16.dp))
-
-                InfoText(
-                    modifier = Modifier.weight(1f),
-                    primaryText = stringResource(contentWarning.title),
-                    primaryTextColor = contentWarning.color,
-                    secondaryText = stringResource(MR.strings.ext_info_warning),
-                    onClick = onClickContentWarning,
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(top = MaterialTheme.padding.small)
-                .height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                onClick = onClickUninstall,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(MiuixTheme.padding.medium),
+                verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.medium),
             ) {
-                Text(stringResource(MR.strings.ext_uninstall))
-            }
-
-            if (onClickAppInfo != null) {
-                Button(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onClick = onClickAppInfo,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(MR.strings.ext_app_info))
+                    InfoText(
+                        modifier = Modifier.weight(1f),
+                        primaryText = extension.versionName,
+                        secondaryText = stringResource(MR.strings.ext_info_version),
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    InfoText(
+                        modifier = Modifier.weight(1f),
+                        primaryText = LocaleHelper.getSourceDisplayName(extension.lang, context),
+                        secondaryText = stringResource(MR.strings.ext_info_language),
+                    )
+
+                    if (contentWarning != null) {
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        InfoText(
+                            modifier = Modifier.weight(1f),
+                            primaryText = stringResource(contentWarning.title),
+                            primaryTextColor = contentWarning.color,
+                            secondaryText = stringResource(MR.strings.ext_info_warning),
+                            onClick = onClickContentWarning,
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = onClickUninstall,
+                    ) {
+                        Text(stringResource(MR.strings.ext_uninstall))
+                    }
+
+                    if (onClickAppInfo != null) {
+                        Button(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            onClick = onClickAppInfo,
+                        ) {
+                            Text(stringResource(MR.strings.ext_app_info))
+                        }
+                    }
                 }
             }
         }
 
-        SwitchPreference(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
-            title = stringResource(MR.strings.pref_incognito_mode),
-            summary = stringResource(MR.strings.pref_incognito_mode_extension_summary),
-            checked = extIncognitoMode,
-            onCheckedChange = onExtIncognitoChange,
-            startAction = {
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.Eyeglasses2,
-                    contentDescription = null,
-                )
-            },
-        )
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ExtensionDetailsCardHorizontalMargin)
+                .padding(top = ExtensionDetailsSectionSpacing, bottom = ExtensionDetailsSectionSpacing),
+            cornerRadius = ExtensionDetailsCardCornerRadius,
+            colors = cardColors,
+        ) {
+            SwitchPreference(
+                title = stringResource(MR.strings.pref_incognito_mode),
+                summary = stringResource(MR.strings.pref_incognito_mode_extension_summary),
+                checked = extIncognitoMode,
+                onCheckedChange = onExtIncognitoChange,
+                startAction = {
+                    Icon(
+                        imageVector = MiuixIcons.Glass.Glasses,
+                        contentDescription = null,
+                    )
+                },
+            )
+        }
     }
 }
+
+private val ExtensionDetailsCardHorizontalMargin = 12.dp
+private val ExtensionDetailsCardCornerRadius = 20.dp
+private val ExtensionDetailsSectionSpacing = 12.dp
 
 @Composable
 private fun InfoText(
@@ -401,7 +438,7 @@ private fun InfoText(
         Text(
             text = primaryText,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.subtitle,
             color = primaryTextColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -410,8 +447,8 @@ private fun InfoText(
         Text(
             text = secondaryText + if (onClick != null) " ⓘ" else "",
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.5f),
         )
     }
 }
@@ -436,12 +473,11 @@ private fun SourceSwitchPreference(
         onCheckedChange = { onClickSource(source.source.id) },
         endActions = {
             if (source.source is ConfigurableSource) {
-                IconButton(onClick = { onClickSourcePreferences(source.source.id) }) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Settings,
+                CompactIconButton(onClick = { onClickSourcePreferences(source.source.id) }) {
+                    CompactActionIcon(
+                        imageVector = MiuixIcons.Glass.SettingsOutline,
                         contentDescription = stringResource(MR.strings.label_settings),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(AppBarActionIconSize),
+                        tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -459,14 +495,15 @@ private fun ContentWarningDialog(
         title = {
             Text(
                 text = stringResource(label),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.headline2,
             )
         },
         text = {
             Text(text = stringResource(description))
         },
         confirmButton = {
-            TextButton(onClick = onClickConfirm) {
+            val dismiss = LocalDismissState.current ?: onClickConfirm
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },

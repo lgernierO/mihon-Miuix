@@ -9,8 +9,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,9 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.widget.doAfterTextChanged
@@ -39,6 +47,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
+import androidx.preference.SwitchPreference
 import androidx.preference.TwoStatePreference
 import androidx.preference.getOnBindEditTextListener
 import androidx.preference.setOnStateChangeListener
@@ -59,18 +68,23 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.sourcePreferences
 import eu.kanade.tachiyomi.util.view.setIncognito
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
 import tachiyomi.i18n.action_ok
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.groupedCardItems
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.miuix.AlertDialog
 import tachiyomi.presentation.core.components.miuix.Text
-import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 class SourcePreferencesScreen(val sourceId: Long) : Screen() {
 
@@ -111,9 +125,32 @@ class SourcePreferencesScreen(val sourceId: Long) : Screen() {
                 )
             },
         ) { contentPadding ->
-            val items = remember(preferenceScreen.version) { preferenceScreen.items() }
+            val sections = remember(preferenceScreen.version) { preferenceScreen.sections() }
             ScrollbarLazyColumn(contentPadding = contentPadding) {
-                items(items) { PreferenceRow(it) }
+                sections.forEachIndexed { sectionIndex, section ->
+                    item(
+                        key = "source-pref-section:$sectionIndex:header",
+                        contentType = "header",
+                    ) {
+                        if (section.title != null) {
+                            PreferenceGroupHeader(title = section.title)
+                        } else if (sectionIndex == 0) {
+                            Spacer(Modifier.height(SourcePreferenceGroupMargin))
+                        }
+                    }
+                    groupedCardItems(
+                        items = section.items,
+                        key = { item -> "source-pref-section:$sectionIndex:${item.stableKey}" },
+                    ) { item ->
+                        PreferenceRow(item)
+                    }
+                    item(
+                        key = "source-pref-section:$sectionIndex:footer",
+                        contentType = "spacing",
+                    ) {
+                        Spacer(Modifier.height(SourcePreferenceGroupMargin))
+                    }
+                }
             }
         }
 
@@ -174,14 +211,44 @@ private class ExtensionPreferenceScreen(
         }
     }
 
-    fun items(): List<PreferenceItem> = buildList { addVisible(screen) }
-
-    private fun MutableList<PreferenceItem>.addVisible(group: PreferenceGroup) {
-        repeat(group.preferenceCount) {
-            val preference = group.getPreference(it)
+    fun sections(): List<PreferenceSection> = buildList {
+        val ungrouped = mutableListOf<PreferenceItem>()
+        fun flushUngrouped() {
+            if (ungrouped.isNotEmpty()) {
+                add(PreferenceSection(title = null, items = ungrouped.toList()))
+                ungrouped.clear()
+            }
+        }
+        repeat(screen.preferenceCount) { index ->
+            val preference = screen.getPreference(index)
             if (!preference.isVisible) return@repeat
-            add(PreferenceItem.of(preference))
-            if (preference is PreferenceGroup) addVisible(preference)
+            if (preference is PreferenceGroup) {
+                flushUngrouped()
+                val groupItems = buildList { addVisibleChildren(preference) }
+                if (groupItems.isNotEmpty()) {
+                    add(
+                        PreferenceSection(
+                            title = preference.title?.toString()?.takeIf { it.isNotEmpty() },
+                            items = groupItems,
+                        ),
+                    )
+                }
+            } else {
+                ungrouped.add(PreferenceItem.of(preference))
+            }
+        }
+        flushUngrouped()
+    }
+
+    private fun MutableList<PreferenceItem>.addVisibleChildren(group: PreferenceGroup) {
+        repeat(group.preferenceCount) { index ->
+            val child = group.getPreference(index)
+            if (!child.isVisible) return@repeat
+            if (child is PreferenceGroup) {
+                addVisibleChildren(child)
+            } else {
+                add(PreferenceItem.of(child))
+            }
         }
     }
 
@@ -189,6 +256,13 @@ private class ExtensionPreferenceScreen(
         screen.onDetached()
     }
 }
+
+private data class PreferenceSection(
+    val title: String?,
+    val items: List<PreferenceItem>,
+)
+
+private val SourcePreferenceGroupMargin = 12.dp
 
 /**
  * What a preference shows, read once per change so the list redraws when an extension changes a preference.
@@ -200,6 +274,9 @@ private data class PreferenceItem(
     val enabled: Boolean,
     val checked: Boolean?,
 ) {
+    val stableKey: Int
+        get() = System.identityHashCode(preference)
+
     companion object {
         fun of(preference: Preference): PreferenceItem {
             val summary = when {
@@ -224,21 +301,29 @@ private data class PreferenceItem(
 private fun PreferenceRow(item: PreferenceItem) {
     val preference = item.preference
     val onClick = if (preference.isSelectable) preference::performClick else null
-    when {
-        preference is PreferenceGroup -> PreferenceGroupHeader(title = item.title.orEmpty())
-        preference is CheckBoxPreference -> CheckboxPreferenceWidget(
+    when (preference) {
+        is CheckBoxPreference -> CheckboxPreferenceWidget(
             title = item.title.orEmpty(),
             subtitle = item.summary,
             checked = item.checked == true,
             enabled = item.enabled,
             onCheckedChanged = { onClick?.invoke() },
         )
-        item.checked != null -> SwitchPreferenceWidget(
+        is SwitchPreference, is TwoStatePreference -> SwitchPreferenceWidget(
             title = item.title.orEmpty(),
             subtitle = item.summary,
-            checked = item.checked,
+            checked = item.checked == true,
             enabled = item.enabled,
             onCheckedChanged = { onClick?.invoke() },
+        )
+        is EditTextPreference,
+        is ListPreference,
+        is MultiSelectListPreference,
+        -> TextPreferenceWidget(
+            title = item.title,
+            subtitle = item.summary,
+            enabled = item.enabled,
+            onPreferenceClick = onClick,
         )
         else -> TextPreferenceWidget(
             title = item.title,
@@ -299,10 +384,19 @@ private fun EditTextPreferenceDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val bindListener = remember(preference) { preference.getOnBindEditTextListener() }
     // What's typed, kept across a configuration change
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf<EditText?>(null) }
     var confirmEnabled by remember { mutableStateOf(true) }
+    val textFieldState = rememberTextFieldState(initialText = draft ?: preference.text.orEmpty())
+    if (bindListener == null) {
+        LaunchedEffect(textFieldState) {
+            snapshotFlow { textFieldState.text.toString() }.collectLatest { currentText ->
+                draft = currentText
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = title?.let { { Text(text = it) } },
@@ -312,55 +406,77 @@ private fun EditTextPreferenceDialog(
             SideEffect { window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE) }
             Column {
                 if (message != null) PreferenceDialogMessage(message)
-                AndroidView(
-                    factory = { viewContext ->
-                        LinearLayout(viewContext).apply {
-                            val confirmButton = object : Button(viewContext) {
-                                init {
-                                    id = android.R.id.button1
-                                    visibility = GONE
-                                }
+                if (bindListener != null) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            LinearLayout(viewContext).apply {
+                                val confirmButton = object : Button(viewContext) {
+                                    init {
+                                        id = android.R.id.button1
+                                        visibility = GONE
+                                    }
 
-                                override fun setEnabled(enabled: Boolean) {
-                                    super.setEnabled(enabled)
-                                    confirmEnabled = enabled
+                                    override fun setEnabled(enabled: Boolean) {
+                                        super.setEnabled(enabled)
+                                        confirmEnabled = enabled
+                                    }
                                 }
+                                addView(confirmButton)
+                                val field = EditText(viewContext).apply {
+                                    // In the order the library's own dialog binds it
+                                    setText(draft ?: preference.text)
+                                    setSelection(text.length)
+                                    setIncognito(context.appGraph.basePreferences, scope)
+                                    bindListener.onBindEditText(this)
+                                    doAfterTextChanged { draft = it?.toString() }
+                                    // Focus only takes once attached to the dialog's window
+                                    post { requestFocus() }
+                                }
+                                addView(field, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                                editText = field
                             }
-                            addView(confirmButton)
-                            val field = EditText(viewContext).apply {
-                                // In the order the library's own dialog binds it
-                                setText(draft ?: preference.text)
-                                setSelection(text.length)
-                                setIncognito(context.appGraph.basePreferences, scope)
-                                preference.getOnBindEditTextListener()?.onBindEditText(this)
-                                doAfterTextChanged { draft = it?.toString() }
-                                // Focus only takes once attached to the dialog's window
-                                post { requestFocus() }
-                            }
-                            addView(field, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                            editText = field
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    val focusRequester = remember { FocusRequester() }
+                    LaunchedEffect(focusRequester) {
+                        textFieldState.setTextAndPlaceCursorAtEnd(textFieldState.text.toString())
+                        focusRequester.requestFocus()
+                    }
+                    GlassTextField(
+                        state = textFieldState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            GlassDialogButton(
                 enabled = confirmEnabled,
+                role = GlassDialogButtonRole.Primary,
                 onClick = {
-                    val value = editText?.text?.toString()
+                    val value = if (bindListener != null) {
+                        editText?.text?.toString()
+                    } else {
+                        textFieldState.text.toString()
+                    }
                     if (value != null && preference.callChangeListener(value)) {
                         preference.text = value
                     }
-                    onDismissRequest()
+                    dismiss()
                 },
             ) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            GlassDialogButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },

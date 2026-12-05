@@ -4,7 +4,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
-import com.mohamedrejeb.richeditor.ui.material3.RichText
+import com.mohamedrejeb.richeditor.ui.BasicRichText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val FADE_TIME = tween<Float>(500)
 
@@ -27,7 +27,7 @@ fun MangaNotesDisplay(
     var contentUpdatedOnce by remember { mutableStateOf(false) }
 
     val richTextState = rememberRichTextState()
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryColor = MiuixTheme.colorScheme.primary
     LaunchedEffect(content) {
         richTextState.setMarkdown(content)
 
@@ -48,12 +48,12 @@ fun MangaNotesDisplay(
     }
 
     SelectionContainer {
-        RichText(
+        BasicRichText(
             modifier = modifier
                 // Only animate size if the notes changes
                 .then(if (contentUpdatedOnce) Modifier.animateContentSize() else Modifier)
                 .alpha(alpha.value),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body1.copy(color = MiuixTheme.colorScheme.onSurface),
             state = richTextState,
         )
     }

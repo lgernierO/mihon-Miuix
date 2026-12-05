@@ -47,6 +47,7 @@ fun CategoryScreen(
                 title = stringResource(MR.strings.action_edit_categories),
                 navigateUp = navigateUp,
                 scrollBehavior = scrollBehavior,
+                scrollState = lazyListState,
             )
         },
         floatingActionButton = {

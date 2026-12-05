@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -45,8 +44,6 @@ import com.mikepenz.markdown.model.NoOpImageTransformerImpl
 import com.mikepenz.markdown.model.markdownAlertPadding
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.parseMarkdown
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Image
 import org.intellij.markdown.MarkdownTokenTypes.Companion.HTML_TAG
 import org.intellij.markdown.flavours.MarkdownFlavourDescriptor
 import org.intellij.markdown.flavours.commonmark.CommonMarkFlavourDescriptor
@@ -67,6 +64,9 @@ import org.intellij.markdown.parser.markerblocks.providers.ListMarkerProvider
 import org.intellij.markdown.parser.markerblocks.providers.SetextHeaderProvider
 import tachiyomi.presentation.core.components.material.padding
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ImageOutline
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val MARKDOWN_INLINE_IMAGE_TAG = "MARKDOWN_INLINE_IMAGE"
 
@@ -98,22 +98,22 @@ fun MarkdownRender(
 @Composable
 @ReadOnlyComposable
 private fun getMarkdownColors(): MarkdownColors {
-    val codeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val codeBackground = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     return DefaultMarkdownColors(
-        text = MaterialTheme.colorScheme.onSurface,
+        text = MiuixTheme.colorScheme.onSurface,
         codeBackground = codeBackground,
         inlineCodeBackground = codeBackground,
-        dividerColor = MaterialTheme.colorScheme.outlineVariant,
-        tableBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-        highlightText = MaterialTheme.colorScheme.onSecondaryContainer,
-        highlightBackground = MaterialTheme.colorScheme.secondaryContainer,
+        dividerColor = MiuixTheme.colorScheme.dividerLine,
+        tableBackground = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+        highlightText = MiuixTheme.colorScheme.onSecondaryContainer,
+        highlightBackground = MiuixTheme.colorScheme.secondaryContainer,
     )
 }
 
 @Composable
 @ReadOnlyComposable
-fun getMarkdownLinkStyle() = MaterialTheme.typography.bodyMedium.copy(
-    color = MaterialTheme.colorScheme.primary,
+fun getMarkdownLinkStyle() = MiuixTheme.textStyles.body2.copy(
+    color = MiuixTheme.colorScheme.primary,
     fontWeight = FontWeight.Bold,
 )
 
@@ -122,22 +122,22 @@ fun getMarkdownLinkStyle() = MaterialTheme.typography.bodyMedium.copy(
 private fun getMarkdownTypography(): MarkdownTypography {
     val link = getMarkdownLinkStyle()
     return DefaultMarkdownTypography(
-        h1 = MaterialTheme.typography.headlineMedium,
-        h2 = MaterialTheme.typography.headlineSmall,
-        h3 = MaterialTheme.typography.titleLarge,
-        h4 = MaterialTheme.typography.titleMedium,
-        h5 = MaterialTheme.typography.titleSmall,
-        h6 = MaterialTheme.typography.bodyLarge,
-        text = MaterialTheme.typography.bodyMedium,
-        code = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        inlineCode = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        quote = MaterialTheme.typography.bodyMedium.plus(SpanStyle(fontStyle = FontStyle.Italic)),
-        paragraph = MaterialTheme.typography.bodyMedium,
-        ordered = MaterialTheme.typography.bodyMedium,
-        bullet = MaterialTheme.typography.bodyMedium,
-        list = MaterialTheme.typography.bodyMedium,
+        h1 = MiuixTheme.textStyles.title2,
+        h2 = MiuixTheme.textStyles.title3,
+        h3 = MiuixTheme.textStyles.title4,
+        h4 = MiuixTheme.textStyles.headline2,
+        h5 = MiuixTheme.textStyles.subtitle,
+        h6 = MiuixTheme.textStyles.body1,
+        text = MiuixTheme.textStyles.body2,
+        code = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
+        inlineCode = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
+        quote = MiuixTheme.textStyles.body2.plus(SpanStyle(fontStyle = FontStyle.Italic)),
+        paragraph = MiuixTheme.textStyles.body2,
+        ordered = MiuixTheme.textStyles.body2,
+        bullet = MiuixTheme.textStyles.body2,
+        list = MiuixTheme.textStyles.body2,
         textLink = TextLinkStyles(style = link.toSpanStyle()),
-        table = MaterialTheme.typography.bodyMedium,
+        table = MiuixTheme.textStyles.body2,
     )
 }
 
@@ -163,12 +163,12 @@ private val markdownComponents = markdownComponents(
     horizontalRule = {
         MarkdownDivider(
             modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.extraSmall)
+                .padding(vertical = MiuixTheme.padding.extraSmall)
                 .fillMaxWidth(),
         )
     },
     orderedList = { ol ->
-        Column(modifier = Modifier.padding(start = MaterialTheme.padding.small)) {
+        Column(modifier = Modifier.padding(start = MiuixTheme.padding.small)) {
             MarkdownOrderedList(
                 content = ol.content,
                 node = ol.node,
@@ -185,7 +185,7 @@ private val markdownComponents = markdownComponents(
         CompositionLocalProvider(
             LocalBulletListHandler provides { _, _, _, _, _ -> "${markers[ul.listDepth % markers.size]} " },
         ) {
-            Column(modifier = Modifier.padding(start = MaterialTheme.padding.small)) {
+            Column(modifier = Modifier.padding(start = MiuixTheme.padding.small)) {
                 MarkdownBulletList(
                     content = ul.content,
                     node = ul.node,
@@ -238,15 +238,15 @@ private fun getMarkdownInlineContent() = DefaultMarkdownInlineContent(
     inlineContent = mapOf(
         MARKDOWN_INLINE_IMAGE_TAG to InlineTextContent(
             placeholder = Placeholder(
-                width = MaterialTheme.typography.bodyMedium.fontSize * 1.25,
-                height = MaterialTheme.typography.bodyMedium.fontSize * 1.25,
+                width = MiuixTheme.textStyles.body2.fontSize * 1.25,
+                height = MiuixTheme.textStyles.body2.fontSize * 1.25,
                 placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
             ),
             children = {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Image,
+                    imageVector = MiuixIcons.Glass.ImageOutline,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MiuixTheme.colorScheme.primary,
                 )
             },
         ),

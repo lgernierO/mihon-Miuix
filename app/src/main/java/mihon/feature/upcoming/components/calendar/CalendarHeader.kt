@@ -12,27 +12,26 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toJavaYearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.upcoming_calendar_next
 import tachiyomi.i18n.upcoming_calendar_prev
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.CompactActionIcon
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Clock
@@ -57,17 +56,23 @@ fun CalenderHeader(
         ) { monthYear ->
             Text(
                 text = getTitleText(monthYear),
-                style = MaterialTheme.typography.titleLarge,
+                style = MiuixTheme.textStyles.title3,
             )
         }
         Row {
-            IconButton(onClick = onPreviousClick) {
+            CompactIconButton(onClick = onPreviousClick) {
                 @Suppress("DEPRECATION")
-                Icon(MaterialSymbols.Rounded.KeyboardArrowLeft, stringResource(MR.strings.upcoming_calendar_prev))
+                CompactActionIcon(
+                    imageVector = MiuixIcons.Glass.ChevronBackward,
+                    contentDescription = stringResource(MR.strings.upcoming_calendar_prev),
+                )
             }
-            IconButton(onClick = onNextClick) {
+            CompactIconButton(onClick = onNextClick) {
                 @Suppress("DEPRECATION")
-                Icon(MaterialSymbols.Rounded.KeyboardArrowRight, stringResource(MR.strings.upcoming_calendar_next))
+                CompactActionIcon(
+                    imageVector = MiuixIcons.Glass.ChevronForward,
+                    contentDescription = stringResource(MR.strings.upcoming_calendar_next),
+                )
             }
         }
     }
@@ -97,14 +102,4 @@ private fun AnimatedContentTransitionScope<YearMonth>.getAnimation(): ContentTra
 private fun getTitleText(monthYear: YearMonth): String {
     val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
     return formatter.format(monthYear.toJavaYearMonth())
-}
-
-@Preview
-@Composable
-private fun CalenderHeaderPreview() {
-    CalenderHeader(
-        yearMonth = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.yearMonth,
-        onNextClick = {},
-        onPreviousClick = {},
-    )
 }

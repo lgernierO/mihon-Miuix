@@ -1,28 +1,42 @@
 package eu.kanade.presentation.reader
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_open_in_web_view
 import tachiyomi.i18n.action_retry
 import tachiyomi.i18n.decode_image_error
 import tachiyomi.presentation.core.components.ActionButton
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Error
+import top.yukonga.miuix.kmp.icon.glass.GlobalVpn
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -39,31 +53,63 @@ fun ReaderError(
     onButtonPressChange: ((pressed: Boolean) -> Unit)? = null,
 ) {
     val buttonModifier = if (onButtonPressChange != null) Modifier.reportPress(onButtonPressChange) else Modifier
-    Column(
-        modifier = modifier.padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    val badgeShape = remember { GlassShape(100.dp) }
+
+    GlassCard(
+        colors = popupCardColors(),
+        modifier = modifier
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .widthIn(max = 360.dp),
+        cornerRadius = 24.dp,
+        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
     ) {
-        Text(
-            text = message ?: stringResource(MR.strings.decode_image_error),
-            style = MiuixTheme.textStyles.body1,
-            color = MiuixTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        ActionButton(
-            onClick = onRetry,
-            title = stringResource(MR.strings.action_retry),
-            icon = MaterialSymbols.Rounded.Refresh,
-            buttonModifier = buttonModifier,
-            primary = true,
-        )
-        if (onOpenInWebView != null) {
-            ActionButton(
-                onClick = onOpenInWebView,
-                title = stringResource(MR.strings.action_open_in_web_view),
-                icon = MaterialSymbols.Rounded.Public,
-                buttonModifier = buttonModifier,
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(badgeShape)
+                    .background(MiuixTheme.colorScheme.error.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Glass.Error,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MiuixTheme.colorScheme.error,
+                )
+            }
+
+            Text(
+                text = message ?: stringResource(MR.strings.decode_image_error),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ActionButton(
+                    onClick = onRetry,
+                    title = stringResource(MR.strings.action_retry),
+                    icon = MiuixIcons.Glass.Refresh,
+                    buttonModifier = buttonModifier,
+                    primary = true,
+                )
+                if (onOpenInWebView != null) {
+                    ActionButton(
+                        onClick = onOpenInWebView,
+                        title = stringResource(MR.strings.action_open_in_web_view),
+                        icon = MiuixIcons.Glass.GlobalVpn,
+                        buttonModifier = buttonModifier,
+                    )
+                }
+            }
         }
     }
 }

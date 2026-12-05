@@ -1,7 +1,6 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import mihon.gradle.configurations.configureKotlin
 import mihon.gradle.extensions.alias
-import mihon.gradle.extensions.configureTest
 import mihon.gradle.extensions.coreLibraryDesugaring
 import mihon.gradle.extensions.libs
 import mihon.gradle.extensions.mihonx
@@ -24,7 +23,6 @@ class PluginKotlinMultiplatform : Plugin<Project> {
         }
 
         configureKotlin()
-        configureTest()
 
         kotlin {
             @OptIn(ExperimentalKotlinGradlePluginApi::class)

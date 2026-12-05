@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,7 +53,7 @@ fun Surface(
 }
 
 /**
- * Ordinary clicks use Miuix Surface. Long-press behavior has no public Surface overload in 0.9.4,
+ * Ordinary clicks use Miuix Surface. Long-press behavior has no public Surface overload,
  * so only that gesture is attached with Foundation while the framework still owns the surface.
  */
 @Composable
@@ -90,30 +91,35 @@ fun Surface(
     } else {
         val source = interactionSource ?: remember { MutableInteractionSource() }
         MiuixSurface(
-            modifier = modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .combinedClickable(
-                    interactionSource = source,
-                    indication = LocalIndication.current,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
+            modifier = modifier,
             shape = shape,
             color = color,
             contentColor = contentColor,
             shadowElevation = shadowElevation,
             border = border,
         ) {
-            CompositionLocalProvider(MaterialLocalContentColor provides contentColor, content = content)
+            Box(
+                modifier = Modifier
+                    .combinedClickable(
+                        interactionSource = source,
+                        indication = LocalIndication.current,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                propagateMinConstraints = true,
+            ) {
+                CompositionLocalProvider(MaterialLocalContentColor provides contentColor, content = content)
+            }
         }
     }
 }
 
 @Composable
 @ReadOnlyComposable
-private fun miuixContentColorFor(color: Color): Color = with(MiuixTheme.colorScheme) {
+internal fun miuixContentColorFor(color: Color): Color = with(MiuixTheme.colorScheme) {
     when (color) {
         primary -> onPrimary
         primaryVariant -> onPrimaryVariant

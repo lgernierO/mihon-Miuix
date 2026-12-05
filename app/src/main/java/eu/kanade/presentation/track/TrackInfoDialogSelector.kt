@@ -4,24 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
 import tachiyomi.i18n.action_ok
@@ -39,13 +37,14 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.WheelNumberPicker
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.components.material.AlertDialogContent
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Surface
 import tachiyomi.presentation.core.components.miuix.Text
-import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixVerticalScroll
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import java.time.LocalDate
 
 @Composable
 fun TrackStatusSelector(
@@ -128,18 +127,16 @@ fun TrackScoreSelector(
 @Composable
 fun TrackDateSelector(
     title: String,
-    initialSelectedDateMillis: Long,
-    selectableDates: SelectableDates,
-    onConfirm: (Long) -> Unit,
+    initialDate: LocalDate,
+    dateRange: ClosedRange<LocalDate>,
+    onConfirm: (LocalDate) -> Unit,
     onRemove: (() -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialSelectedDateMillis,
-        selectableDates = selectableDates,
-    )
-    val selectedDate = pickerState.selectedDateMillis
-    val canConfirm = selectedDate != null && selectableDates.isSelectableDate(selectedDate)
+    var selectedDay by rememberSaveable(initialDate) { mutableLongStateOf(initialDate.toEpochDay()) }
+    val selectedDate = LocalDate.ofEpochDay(selectedDay).let {
+        if (dateRange.isEmpty()) it else it.coerceIn(dateRange)
+    }
     AlertDialogContent(
         title = { Text(text = title) },
         content = {
@@ -149,32 +146,35 @@ fun TrackDateSelector(
                         .weight(1f, fill = false)
                         .miuixVerticalScroll(rememberScrollState()),
                 ) {
-                    DatePicker(
-                        state = pickerState,
-                        title = null,
-                        headline = null,
-                        showModeToggle = false,
-                    )
+                    TrackDateWheels(selectedDate, dateRange) { selectedDay = it.toEpochDay() }
                 }
 
-                FlowRow(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (onRemove != null) {
-                        TextButton(onClick = onRemove) {
+                        GlassDialogButton(
+                            onClick = onRemove,
+                            modifier = Modifier.weight(1f),
+                            role = GlassDialogButtonRole.Destructive,
+                        ) {
                             Text(text = stringResource(MR.strings.action_remove))
                         }
                     }
-                    TextButton(onClick = onDismissRequest) {
+                    GlassDialogButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                    TextButton(
-                        onClick = { selectedDate?.takeIf(selectableDates::isSelectableDate)?.let(onConfirm) },
-                        enabled = canConfirm,
+                    GlassDialogButton(
+                        onClick = { onConfirm(selectedDate) },
+                        enabled = selectedDate in dateRange,
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Primary,
                     ) {
                         Text(text = stringResource(MR.strings.action_ok))
                     }
@@ -201,45 +201,27 @@ private fun BaseSelector(
             )
         },
         buttons = {
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (thirdButton != null) {
                     thirdButton()
                 }
-                TextButton(onClick = onDismissRequest) {
+                GlassDialogButton(
+                    onClick = onDismissRequest,
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
-                TextButton(onClick = onConfirm) {
+                GlassDialogButton(
+                    onClick = onConfirm,
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary,
+                ) {
                     Text(text = stringResource(MR.strings.action_ok))
                 }
             }
         },
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun TrackStatusSelectorPreviews() {
-    TachiyomiPreviewTheme {
-        Surface {
-            TrackStatusSelector(
-                selection = 1,
-                onSelectionChange = {},
-                selections = mapOf(
-                    // Anilist values
-                    1L to MR.strings.reading,
-                    2L to MR.strings.plan_to_read,
-                    3L to MR.strings.completed,
-                    4L to MR.strings.on_hold,
-                    5L to MR.strings.dropped,
-                    6L to MR.strings.repeating,
-                ),
-                onConfirm = {},
-                onDismissRequest = {},
-            )
-        }
-    }
 }

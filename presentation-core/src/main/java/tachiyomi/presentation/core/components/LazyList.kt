@@ -55,13 +55,12 @@ fun FastScrollLazyColumn(
     content: LazyListScope.() -> Unit,
 ) {
     VerticalFastScroller(
-        listState = state,
+        state = state,
         modifier = modifier,
         thumbAllowed = { userScrollEnabled },
         topContentPadding = contentPadding.calculateTopPadding(),
         bottomContentPadding = contentPadding.calculateBottomPadding(),
         endContentPadding = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
-        reverseLayout = reverseLayout,
     ) {
         LazyColumn(
             modifier = Modifier.miuixScroll(userScrollEnabled),

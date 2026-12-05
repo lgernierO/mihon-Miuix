@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,6 +33,7 @@ import tachiyomi.presentation.core.components.miuix.OutlinedTextField
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 @Composable
 fun ExtensionStoreCreateDialog(
@@ -44,7 +45,7 @@ fun ExtensionStoreCreateDialog(
 ) {
     val state = rememberTextFieldState()
     val storeAlreadyExists by remember(storeIndexUrls) {
-        derivedStateOf {
+        computedStateOf {
             val indexUrl = state.text.toString()
             storeIndexUrls.contains(indexUrl)
         }
@@ -98,7 +99,8 @@ fun ExtensionStoreCreateDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
@@ -121,15 +123,17 @@ fun ExtensionStoreDeleteDialog(
             Text(text = stringResource(MR.strings.extensionStoresScreen_deleteStore_body, storeName, storeIndexUrl))
         },
         confirmButton = {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
             TextButton(onClick = {
                 onDelete()
-                onDismissRequest()
+                dismiss()
             }) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
@@ -192,7 +196,8 @@ fun ExtensionStoreConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },

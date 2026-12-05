@@ -1,10 +1,12 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
@@ -18,6 +20,7 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.util.miuixScroll
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun GlobalSearchScreen(
@@ -74,7 +77,8 @@ internal fun GlobalSearchContent(
     LazyColumn(
         modifier = Modifier.miuixScroll(),
         overscrollEffect = null,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items.forEach { (source, result) ->
             item(key = source.id) {

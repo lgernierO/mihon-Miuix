@@ -2,8 +2,6 @@ import com.android.build.api.dsl.BuildFeatures
 import com.android.build.api.dsl.CommonExtension
 import mihon.gradle.extensions.alias
 import mihon.gradle.extensions.android
-import mihon.gradle.extensions.api
-import mihon.gradle.extensions.debugApi
 import mihon.gradle.extensions.implementation
 import mihon.gradle.extensions.libs
 import mihon.gradle.extensions.plugins
@@ -26,10 +24,6 @@ class PluginComposeAndroid : Plugin<Project> {
 
         dependencies {
             implementation(platform(libs.androidx.compose.bom))
-
-            // Compose @Preview tooling
-            api(libs.androidx.compose.uiToolingPreview)
-            debugApi(libs.androidx.compose.uiTooling)
         }
     }
 }

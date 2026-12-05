@@ -4,10 +4,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.core.screen.ScreenKey
@@ -15,8 +25,7 @@ import cafe.adriel.voyager.core.screen.uniqueScreenKey
 import cafe.adriel.voyager.core.stack.StackEvent
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.transitions.ScreenTransitionContent
-import soup.compose.material.motion.animation.materialSharedAxisX
-import soup.compose.material.motion.animation.rememberSlideDistance
+import top.yukonga.miuix.kmp.anim.folmeSpring
 
 /**
  * For invoking back press to the parent activity
@@ -39,19 +48,43 @@ interface AssistContentScreen {
 @Composable
 fun DefaultNavigatorScreenTransition(
     navigator: Navigator,
+    instant: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val slideDistance = rememberSlideDistance()
+    val layoutDirection = LocalLayoutDirection.current
     ScreenTransition(
         navigator = navigator,
         transition = {
-            materialSharedAxisX(
-                forward = navigator.lastEvent != StackEvent.Pop,
-                slideDistance = slideDistance,
-            )
+            if (instant) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                miuixPageTransition(
+                    forward = navigator.lastEvent != StackEvent.Pop,
+                    layoutDirection = layoutDirection,
+                    depth = navigator.items.size,
+                )
+            }
         },
         modifier = modifier,
     )
+}
+
+private val pageSlide = folmeSpring<IntOffset>(damping = 0.95f, response = 0.4f)
+private val pageFade = folmeSpring<Float>(damping = 0.95f, response = 0.4f)
+
+internal fun miuixPageTransition(forward: Boolean, layoutDirection: LayoutDirection, depth: Int): ContentTransform {
+    val trailing = if (layoutDirection == LayoutDirection.Ltr) 1 else -1
+    val enter = if (forward) {
+        slideInHorizontally(pageSlide) { trailing * it }
+    } else {
+        slideInHorizontally(pageSlide) { -trailing * it / 4 } + fadeIn(pageFade, initialAlpha = 0.9f)
+    }
+    val exit = if (forward) {
+        slideOutHorizontally(pageSlide) { -trailing * it / 4 } + fadeOut(pageFade, targetAlpha = 0.9f)
+    } else {
+        slideOutHorizontally(pageSlide) { trailing * it }
+    }
+    return (enter togetherWith exit).apply { targetContentZIndex = depth.toFloat() }
 }
 
 @Composable
@@ -62,6 +95,7 @@ fun ScreenTransition(
     modifier: Modifier = Modifier,
     content: ScreenTransitionContent = { it.Content() },
 ) {
+    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
     AnimatedContent(
         targetState = navigator.lastItem,
         transitionSpec = transition,
@@ -75,6 +109,4 @@ fun ScreenTransition(
             content(screen)
         }
     }
-
-    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
 }

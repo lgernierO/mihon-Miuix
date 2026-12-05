@@ -17,7 +17,6 @@ plugins {
 
     alias(libs.plugins.metro)
     alias(libs.plugins.aboutLibraries)
-    alias(libs.plugins.androidx.baselineProfile)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.apollo)
 }
@@ -30,6 +29,11 @@ if (Config.includeTelemetry) {
 }
 
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
+val supportedAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+val targetAbi = providers.gradleProperty("target-abi").orNull
+require(targetAbi == null || targetAbi in supportedAbis) {
+    "Unknown -Ptarget-abi=$targetAbi, expected one of ${supportedAbis.joinToString()}"
+}
 
 android {
     namespace = "eu.kanade.tachiyomi"
@@ -37,13 +41,11 @@ android {
     defaultConfig {
         applicationId = "app.mihon"
 
-        versionCode = 39
+        versionCode = 40
         versionName = "0.21.3"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     if (System.getenv("MIHON_GITHUB_RELEASE").toBoolean()) {
@@ -100,14 +102,6 @@ android {
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
         }
-        create("benchmark") {
-            initWith(release)
-
-            versionNameSuffix = "-benchmark"
-            applicationIdSuffix = ".benchmark"
-
-            matchingFallbacks.addAll(commonMatchingFallbacks)
-        }
 
         if (Config.includeTelemetry) {
             configureEach {
@@ -120,15 +114,14 @@ android {
 
     sourceSets {
         getByName("nightly").res.directories.add("src/debug/res")
-        getByName("benchmark").res.directories.add("src/debug/res")
     }
 
     splits {
         abi {
             isEnable = true
-            isUniversalApk = true
+            isUniversalApk = targetAbi == null
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include(*(targetAbi?.let { listOf(it) } ?: supportedAbis).toTypedArray())
         }
     }
 
@@ -196,14 +189,7 @@ kotlin {
     }
 }
 
-baselineProfile {
-    baselineProfileOutputDir = "baselineProfiles"
-    mergeIntoMain = true
-}
-
 dependencies {
-    baselineProfile(projects.baselineProfile)
-
     implementation(projects.i18n)
     implementation(projects.icons.customMaterialSymbols)
     implementation(projects.icons.materialSymbols)
@@ -226,13 +212,11 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animationGraphics)
-    debugImplementation(libs.androidx.compose.uiTooling)
-    implementation(libs.androidx.compose.uiToolingPreview)
     implementation(libs.androidx.compose.uiUtil)
     implementation(libs.androidx.navigationEvent)
 
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.glass.icons)
     implementation(libs.miuix.preference)
 
     implementation(libs.androidx.interpolator)
@@ -306,13 +290,11 @@ dependencies {
     implementation(libs.composeRichEditor)
     implementation(libs.aboutLibraries.compose)
     implementation(libs.bundles.voyager)
-    implementation(libs.composeMaterialMotion)
     implementation(libs.swipe)
     implementation(libs.composeWebview)
     implementation(libs.composeGrid)
     implementation(libs.reorderable)
     implementation(libs.bundles.markdown)
-    implementation(libs.materialKolor)
 
     // Logging
     implementation(libs.logcat)
@@ -327,15 +309,9 @@ dependencies {
     implementation(libs.apollo)
     implementation(libs.apollo.adapters)
 
-    // Tests
-    testImplementation(libs.bundles.test)
-    testRuntimeOnly(libs.junit.platform.launcher)
-
     // For detecting memory leaks; see https://square.github.io/leakcanary/
     // debugImplementation(libs.leakCanary.android)
     implementation(libs.leakCanary.plumber)
-
-    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 apollo {

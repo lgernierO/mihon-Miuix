@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.source.browse
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +19,7 @@ import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.action_apply
 import tachiyomi.i18n.action_filter
 import tachiyomi.i18n.action_reset
 import tachiyomi.presentation.core.components.CheckboxItem
@@ -29,12 +29,14 @@ import tachiyomi.presentation.core.components.SelectItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TextItem
 import tachiyomi.presentation.core.components.TriStateItem
-import tachiyomi.presentation.core.components.miuix.CompactButton
 import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixScroll
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 @Composable
 fun SourceFilterDialog(
@@ -46,48 +48,46 @@ fun SourceFilterDialog(
 ) {
     val updateFilters = { onUpdate(filters) }
 
-    AdaptiveSheet(onDismissRequest = onDismissRequest) {
-        LazyColumn(
+    AdaptiveSheet(
+        title = stringResource(MR.strings.action_filter),
+        onDismissRequest = onDismissRequest,
+    ) {
+        val dismiss = LocalDismissState.current ?: onDismissRequest
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MiuixTheme.colorScheme.background)
-                .miuixScroll(),
-            contentPadding = PaddingValues(bottom = 12.dp),
-            overscrollEffect = null,
+                .padding(horizontal = 12.dp),
         ) {
-            stickyHeader {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MiuixTheme.colorScheme.background)
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            GlassCard(modifier = Modifier.weight(1f, fill = false), colors = popupCardColors()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().miuixScroll(),
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                    overscrollEffect = null,
                 ) {
-                    CompactButton(
-                        onClick = onReset,
-                        modifier = Modifier.weight(1f),
-                        buttonModifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(MR.strings.action_reset))
-                    }
-
-                    CompactButton(
-                        onClick = {
-                            onFilter()
-                            onDismissRequest()
-                        },
-                        modifier = Modifier.weight(1f),
-                        buttonModifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) {
-                        Text(stringResource(MR.strings.action_filter))
-                    }
+                    items(filters) { FilterItem(it, updateFilters) }
                 }
             }
-
-            items(filters) {
-                FilterItem(it, updateFilters)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassDialogButton(
+                    onClick = onReset,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = stringResource(MR.strings.action_reset))
+                }
+                GlassDialogButton(
+                    onClick = {
+                        onFilter()
+                        dismiss()
+                    },
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(text = stringResource(MR.strings.action_apply))
+                }
             }
         }
     }

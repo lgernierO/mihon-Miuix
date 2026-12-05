@@ -16,7 +16,7 @@ import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
-import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_cancel
@@ -30,6 +30,7 @@ import tachiyomi.presentation.core.components.miuix.AlertDialog
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 @Composable
 fun extensionsTab(
@@ -55,7 +56,7 @@ fun extensionsTab(
                 onClick = { navigator.push(ExtensionStoresScreen()) },
             ),
         ),
-        content = { contentPadding, _ ->
+        content = { contentPadding, _, listState ->
             val state by extensionsViewModel.state.collectAsStateWithLifecycle()
 
             BackHandler(enabled = state.searchQuery != null) {
@@ -65,6 +66,7 @@ fun extensionsTab(
             ExtensionScreen(
                 state = state,
                 contentPadding = contentPadding,
+                listState = listState,
                 searchQuery = state.searchQuery,
                 onLongClickItem = { extension ->
                     when (extension) {
@@ -81,13 +83,9 @@ fun extensionsTab(
                 onClickItemCancel = extensionsViewModel::cancelInstallUpdateExtension,
                 onClickUpdateAll = extensionsViewModel::updateAllExtensions,
                 onOpenWebView = { extension ->
-                    extension.sources.getOrNull(0)?.let {
-                        navigator.push(
-                            WebViewScreen(
-                                url = it.baseUrl,
-                                initialTitle = it.name,
-                                sourceId = it.id,
-                            ),
+                    extension.sources.firstOrNull()?.let { source ->
+                        context.startActivity(
+                            WebViewActivity.newIntent(context, source.baseUrl, source.id, source.name),
                         )
                     }
                 },
@@ -128,17 +126,19 @@ private fun ExtensionUninstallConfirmation(
             Text(text = stringResource(MR.strings.remove_private_extension_message, extensionName))
         },
         confirmButton = {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
             TextButton(
                 onClick = {
                     onClickConfirm()
-                    onDismissRequest()
+                    dismiss()
                 },
             ) {
                 Text(text = stringResource(MR.strings.ext_remove))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },

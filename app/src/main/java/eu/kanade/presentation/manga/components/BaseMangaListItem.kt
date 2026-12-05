@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun BaseMangaListItem(
@@ -31,7 +31,7 @@ fun BaseMangaListItem(
         modifier = modifier
             .clickable(onClick = onClickItem)
             .heightIn(min = 56.dp)
-            .padding(horizontal = MaterialTheme.padding.medium),
+            .padding(horizontal = MiuixTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         cover()
@@ -43,7 +43,7 @@ fun BaseMangaListItem(
 private val defaultCover: @Composable RowScope.(Manga, () -> Unit) -> Unit = { manga, onClick ->
     MangaCover.Square(
         modifier = Modifier
-            .padding(vertical = MaterialTheme.padding.small)
+            .padding(vertical = MiuixTheme.padding.small)
             .size(40.dp),
         data = manga,
         onClick = onClick,
@@ -55,10 +55,10 @@ private val defaultContent: @Composable RowScope.(Manga) -> Unit = {
         Text(
             text = it.title,
             modifier = Modifier
-                .padding(start = MaterialTheme.padding.medium),
+                .padding(start = MiuixTheme.padding.medium),
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
         )
     }
 }

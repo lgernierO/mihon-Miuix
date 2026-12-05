@@ -2,7 +2,6 @@ package tachiyomi.presentation.core.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 
@@ -13,9 +12,10 @@ fun CombinedCircularProgressIndicator(
     modifier: Modifier = Modifier,
 ) {
     val value = progress().coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(targetValue = value, label = "progress")
-    CircularProgressIndicator(
-        modifier = modifier,
-        progress = animatedProgress.takeIf { value > 0f },
-    )
+    val animatedProgress = animateFloatAsState(targetValue = value, label = "progress")
+    if (value > 0f) {
+        CircularProgressIndicator(modifier = modifier, progress = { animatedProgress.value })
+    } else {
+        CircularProgressIndicator(modifier = modifier)
+    }
 }

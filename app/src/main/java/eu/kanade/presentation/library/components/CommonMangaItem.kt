@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -35,8 +33,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_resume
 import tachiyomi.presentation.core.components.BadgeGroup
@@ -44,10 +40,10 @@ import tachiyomi.presentation.core.components.miuix.IconButton
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Play
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
@@ -154,7 +150,7 @@ private fun BoxScope.CoverTextOverlay(
                 .weight(1f)
                 .padding(8.dp),
             title = title,
-            style = MaterialTheme.typography.titleSmall.copy(
+            style = MiuixTheme.textStyles.headline2.copy(
                 color = Color.White,
                 shadow = Shadow(
                     color = Color.Black,
@@ -226,7 +222,7 @@ fun MangaComfortableGridItem(
             GridItemTitle(
                 modifier = Modifier.padding(4.dp),
                 title = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.headline2,
                 minLines = 2,
                 maxLines = titleMaxLines,
             )
@@ -306,16 +302,16 @@ private fun GridItemSelectable(
     Box(
         modifier = modifier
             .semantics { selected = isSelected }
-            .clip(MaterialTheme.shapes.small)
+            .clip(GlassShape(8.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+            .selectedOutline(isSelected = isSelected, color = MiuixTheme.colorScheme.secondary)
             .padding(4.dp),
     ) {
         val contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onSecondary
+            MiuixTheme.colorScheme.onSecondary
         } else {
             LocalContentColor.current
         }
@@ -372,7 +368,7 @@ fun MangaListItem(
                 .weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body1,
         )
         BadgeGroup(content = badge)
         if (onClickContinueReading != null) {
@@ -397,25 +393,14 @@ private fun ContinueReadingButton(
     IconButton(
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = description },
+        backgroundColor = MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+        size = size,
     ) {
-        Card(
-            modifier = Modifier.size(size),
-            cornerRadius = IconButtonDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
-            ),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(iconSize),
-                )
-            }
-        }
+        Icon(
+            imageVector = MiuixIcons.Glass.Play,
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            tint = MiuixTheme.colorScheme.onPrimaryContainer,
+        )
     }
 }

@@ -17,13 +17,18 @@ fun CircularProgressIndicator(
     progress: (() -> Float)? = null,
     size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
 ) {
-    MiuixCircularProgressIndicator(
-        modifier = modifier,
-        progress = progress?.invoke()?.coerceIn(0f, 1f),
-        colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = color),
-        strokeWidth = strokeWidth,
-        size = size,
-    )
+    val colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = color)
+    if (progress == null) {
+        MiuixCircularProgressIndicator(modifier = modifier, colors = colors, strokeWidth = strokeWidth, size = size)
+    } else {
+        MiuixCircularProgressIndicator(
+            progress = progress,
+            modifier = modifier,
+            colors = colors,
+            strokeWidth = strokeWidth,
+            size = size,
+        )
+    }
 }
 
 @Composable
@@ -31,8 +36,9 @@ fun LinearProgressIndicator(
     modifier: Modifier = Modifier,
     progress: (() -> Float)? = null,
 ) {
-    MiuixLinearProgressIndicator(
-        modifier = modifier,
-        progress = progress?.invoke()?.coerceIn(0f, 1f),
-    )
+    if (progress == null) {
+        MiuixLinearProgressIndicator(modifier = modifier)
+    } else {
+        MiuixLinearProgressIndicator(progress = progress, modifier = modifier)
+    }
 }

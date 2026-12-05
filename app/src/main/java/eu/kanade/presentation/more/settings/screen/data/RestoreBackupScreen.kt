@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -61,6 +60,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class RestoreBackupScreen(
     private val uri: String,
@@ -126,8 +126,8 @@ class RestoreBackupScreen(
         item {
             SectionCard {
                 Column(
-                    modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    modifier = Modifier.padding(horizontal = MiuixTheme.padding.medium),
+                    verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
                 ) {
                     val msg = buildAnnotatedString {
                         when (error) {

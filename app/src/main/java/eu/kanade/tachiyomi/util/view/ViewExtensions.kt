@@ -9,7 +9,6 @@ import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,20 +22,26 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.components.miuix.LocalMiuixGlassEnabled
+import tachiyomi.presentation.core.components.miuix.MiuixGlassHost
 import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 inline fun ComponentActivity.setComposeContent(
     parent: CompositionContext? = null,
+    allowGlassBackdrop: Boolean = true,
+    recordRootBackdrop: Boolean = true,
     crossinline content: @Composable () -> Unit,
 ) {
     setContent(parent) {
         TachiyomiTheme {
             CompositionLocalProvider(
-                LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalTextStyle provides MiuixTheme.textStyles.body2,
+                LocalContentColor provides MiuixTheme.colorScheme.onBackground,
                 LocalMetroViewModelFactory provides appGraph.viewModelFactory,
+                LocalMiuixGlassEnabled provides (allowGlassBackdrop && LocalMiuixGlassEnabled.current),
             ) {
-                content()
+                MiuixGlassHost(recordBackdrop = recordRootBackdrop) { content() }
             }
         }
     }
@@ -49,8 +54,8 @@ fun ComposeView.setComposeContent(
     setContent {
         TachiyomiTheme {
             CompositionLocalProvider(
-                LocalTextStyle provides MaterialTheme.typography.bodySmall,
-                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalTextStyle provides MiuixTheme.textStyles.body2,
+                LocalContentColor provides MiuixTheme.colorScheme.onBackground,
             ) {
                 content()
             }

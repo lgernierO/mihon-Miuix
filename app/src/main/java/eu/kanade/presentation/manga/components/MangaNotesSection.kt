@@ -6,16 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.EditNote
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_edit_notes
 import tachiyomi.presentation.core.components.material.Button
@@ -24,6 +19,10 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.i18n.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.QuickNotes
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun MangaNotesSection(
@@ -46,18 +45,18 @@ fun MangaNotesSection(
                 onClick = onEditNotes,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MiuixTheme.colorScheme.primary,
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = GlassShape(8.dp),
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    horizontalArrangement = Arrangement.spacedBy(MiuixTheme.padding.extraSmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.EditNote,
+                        imageVector = MiuixIcons.Glass.QuickNotes,
                         contentDescription = null,
                         modifier = Modifier
                             .size(16.dp),
@@ -69,14 +68,4 @@ fun MangaNotesSection(
             }
         }
     }
-}
-
-@PreviewLightDark
-@Composable
-private fun MangaNotesSectionPreview() {
-    MangaNotesSection(
-        onEditNotes = {},
-        expanded = true,
-        content = "# Hello world\ntest1234 hi there!",
-    )
 }

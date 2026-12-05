@@ -28,10 +28,12 @@ import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.miuixVerticalScroll
+import top.yukonga.miuix.kmp.glass.GlassCard
 
 class UpcomingScreen : Screen() {
 
@@ -112,10 +114,11 @@ fun UpcomingFilterDialog(
             stringResource(MR.strings.categories),
         ),
     ) {
-        Column(
+        GlassCard(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
-                .miuixVerticalScroll(rememberScrollState()),
+                .miuixVerticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = TabbedDialogPaddings.Vertical),
+            colors = popupCardColors(),
         ) {
             CategoryFilterSheet(viewModel = viewModel)
         }

@@ -1,21 +1,19 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Folder
 import tachiyomi.presentation.core.components.Badge
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.FolderOutline
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun DownloadsBadge(count: Int) {
     if (count > 0) {
         Badge(
             text = "$count",
-            color = MaterialTheme.colorScheme.tertiary,
-            textColor = MaterialTheme.colorScheme.onTertiary,
+            color = MiuixTheme.colorScheme.tertiaryContainer,
+            textColor = MiuixTheme.colorScheme.onTertiaryContainer,
         )
     }
 }
@@ -34,28 +32,15 @@ internal fun LanguageBadge(
 ) {
     if (isLocal) {
         Badge(
-            imageVector = MaterialSymbols.Rounded.Folder,
-            color = MaterialTheme.colorScheme.tertiary,
-            iconColor = MaterialTheme.colorScheme.onTertiary,
+            imageVector = MiuixIcons.Glass.FolderOutline,
+            color = MiuixTheme.colorScheme.tertiaryContainer,
+            iconColor = MiuixTheme.colorScheme.onTertiaryContainer,
         )
     } else if (sourceLanguage.isNotEmpty()) {
         Badge(
             text = sourceLanguage.uppercase(),
-            color = MaterialTheme.colorScheme.tertiary,
-            textColor = MaterialTheme.colorScheme.onTertiary,
+            color = MiuixTheme.colorScheme.tertiaryContainer,
+            textColor = MiuixTheme.colorScheme.onTertiaryContainer,
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun BadgePreview() {
-    TachiyomiPreviewTheme {
-        Column {
-            DownloadsBadge(count = 10)
-            UnreadBadge(count = 10)
-            LanguageBadge(isLocal = true, sourceLanguage = "EN")
-            LanguageBadge(isLocal = false, sourceLanguage = "EN")
-        }
     }
 }

@@ -1,6 +1,6 @@
 package eu.kanade.presentation.more.settings
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,7 +59,7 @@ fun StatusWrapper(
             bringIntoViewRequester.bringIntoView()
         }
     }
-    AnimatedVisibility(
+    CapturedAnimatedVisibility(
         modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester),
         visible = enabled,
         enter = expandVertically() + fadeIn(),

@@ -2,7 +2,6 @@ package eu.kanade.presentation.manga
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,9 +20,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -49,12 +47,9 @@ import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -70,7 +65,7 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.miuix.SmallExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.miuix.SnackbarHost
-import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.animateFloatingActionButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixScroll
 import tachiyomi.presentation.core.util.miuixVerticalScroll
@@ -78,6 +73,8 @@ import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Play
 import kotlin.time.Instant
 
 @Composable
@@ -279,22 +276,20 @@ private fun MangaScreenSmallImpl(
     }
 
     Scaffold(
-        topBar = {
-            val isFirstItemVisible by remember {
-                derivedStateOf { chapterListState.firstVisibleItemIndex == 0 }
+        topBar = { scrollBehavior ->
+            var toolbarHeight by remember { mutableIntStateOf(0) }
+            val heroBehindToolbar by remember(chapterListState) {
+                computedStateOf {
+                    val hero = chapterListState.layoutInfo.visibleItemsInfo.firstOrNull()
+                    hero != null && (hero.index > 0 || hero.offset + hero.size <= toolbarHeight)
+                }
             }
-            val isFirstItemScrolled by remember {
-                derivedStateOf { chapterListState.firstVisibleItemScrollOffset > 0 }
-            }
-            val titleAlpha by animateFloatAsState(
-                if (!isFirstItemVisible) 1f else 0f,
+            val titleAlpha = animateFloatAsState(
+                if (heroBehindToolbar) 1f else 0f,
                 label = "Top Bar Title",
             )
-            val backgroundAlpha by animateFloatAsState(
-                if (!isFirstItemVisible || isFirstItemScrolled) 1f else 0f,
-                label = "Top Bar Background",
-            )
             MangaToolbar(
+                modifier = Modifier.onSizeChanged { toolbarHeight = it.height },
                 title = state.manga.title,
                 hasFilters = state.filterActive,
                 navigateUp = navigateUp,
@@ -309,8 +304,9 @@ private fun MangaScreenSmallImpl(
                 onCancelActionMode = { onAllChapterSelected(false) },
                 onSelectAll = { onAllChapterSelected(true) },
                 onInvertSelection = { onInvertSelection() },
-                titleAlphaProvider = { titleAlpha },
-                backgroundAlphaProvider = { backgroundAlpha },
+                titleAlphaProvider = { titleAlpha.value },
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = chapterListState.canScrollBackward,
             )
         },
         bottomBar = {
@@ -328,14 +324,8 @@ private fun MangaScreenSmallImpl(
         floatingActionButton = {
             val isFABVisible = state.hasUnreadChapters && !isAnySelected
             SmallExtendedFloatingActionButton(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+                text = stringResource(if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start),
+                icon = { Icon(imageVector = MiuixIcons.Glass.Play, contentDescription = null) },
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
                 modifier = Modifier.animateFloatingActionButton(
@@ -355,7 +345,7 @@ private fun MangaScreenSmallImpl(
         ) {
             val layoutDirection = LocalLayoutDirection.current
             VerticalFastScroller(
-                listState = chapterListState,
+                state = chapterListState,
                 topContentPadding = topPadding,
                 endContentPadding = contentPadding.calculateEndPadding(layoutDirection),
                 bottomContentPadding = contentPadding.calculateBottomPadding(),
@@ -513,13 +503,17 @@ fun MangaScreenLargeImpl(
     var topBarHeight by remember { mutableIntStateOf(0) }
 
     val chapterListState = rememberLazyListState()
+    val infoScrollState = rememberScrollState()
+    val isContentScrolled by remember(chapterListState, infoScrollState) {
+        computedStateOf { chapterListState.canScrollBackward || infoScrollState.canScrollBackward }
+    }
 
     BackHandler(enabled = isAnySelected) {
         onAllChapterSelected(false)
     }
 
     Scaffold(
-        topBar = {
+        topBar = { scrollBehavior ->
             MangaToolbar(
                 modifier = Modifier.onSizeChanged { topBarHeight = it.height },
                 title = state.manga.title,
@@ -537,7 +531,8 @@ fun MangaScreenLargeImpl(
                 onSelectAll = { onAllChapterSelected(true) },
                 onInvertSelection = { onInvertSelection() },
                 titleAlphaProvider = { 1f },
-                backgroundAlphaProvider = { 1f },
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = isContentScrolled,
             )
         },
         bottomBar = {
@@ -560,14 +555,8 @@ fun MangaScreenLargeImpl(
         floatingActionButton = {
             val isFABVisible = state.hasUnreadChapters && !isAnySelected
             SmallExtendedFloatingActionButton(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+                text = stringResource(if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start),
+                icon = { Icon(imageVector = MiuixIcons.Glass.Play, contentDescription = null) },
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
                 modifier = Modifier.animateFloatingActionButton(
@@ -595,7 +584,7 @@ fun MangaScreenLargeImpl(
                 startContent = {
                     Column(
                         modifier = Modifier
-                            .miuixVerticalScroll(rememberScrollState())
+                            .miuixVerticalScroll(infoScrollState)
                             .padding(bottom = contentPadding.calculateBottomPadding()),
                     ) {
                         MangaInfoBox(
@@ -632,7 +621,7 @@ fun MangaScreenLargeImpl(
                 },
                 endContent = {
                     VerticalFastScroller(
-                        listState = chapterListState,
+                        state = chapterListState,
                         topContentPadding = contentPadding.calculateTopPadding(),
                         bottomContentPadding = contentPadding.calculateBottomPadding(),
                     ) {

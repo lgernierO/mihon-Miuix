@@ -1,9 +1,10 @@
 package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,9 +19,12 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.label_sources
 import tachiyomi.i18n.source_filter_empty_screen
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.groupedCardItems
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.plus
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 
@@ -64,37 +68,54 @@ private fun SourcesFilterContent(
     onClickSource: (Source) -> Unit,
 ) {
     FastScrollLazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + topSmallPaddingValues,
     ) {
         state.items.forEach { (language, sources) ->
             val enabled = language in state.enabledLanguages
-            item(
-                key = language,
-                contentType = "source-filter-header",
-            ) {
-                SourcesFilterHeader(
-                    modifier = Modifier.animateItem(),
-                    language = language,
-                    enabled = enabled,
-                    onClickItem = onClickLanguage,
-                )
-            }
-            if (enabled) {
-                items(
-                    items = sources,
-                    key = { "source-filter-${it.key()}" },
-                    contentType = { "source-filter-item" },
-                ) { source ->
-                    SourcesFilterItem(
-                        modifier = Modifier.animateItem(),
-                        source = source,
-                        enabled = "${source.id}" !in state.disabledSources,
-                        onClickItem = onClickSource,
-                    )
+            val rows = buildList {
+                add(SourcesFilterRow.Language(language = language, enabled = enabled))
+                if (enabled) {
+                    sources.forEach { source ->
+                        add(SourcesFilterRow.Item(source = source))
+                    }
                 }
+            }
+            groupedCardItems(
+                items = rows,
+                key = { row ->
+                    when (row) {
+                        is SourcesFilterRow.Language -> "source-filter-lang-${row.language}"
+                        is SourcesFilterRow.Item -> "source-filter-${row.source.key()}"
+                    }
+                },
+            ) { row ->
+                when (row) {
+                    is SourcesFilterRow.Language -> {
+                        SourcesFilterHeader(
+                            language = row.language,
+                            enabled = row.enabled,
+                            onClickItem = onClickLanguage,
+                        )
+                    }
+                    is SourcesFilterRow.Item -> {
+                        SourcesFilterItem(
+                            source = row.source,
+                            enabled = "${row.source.id}" !in state.disabledSources,
+                            onClickItem = onClickSource,
+                        )
+                    }
+                }
+            }
+            item(key = "source-filter-spacer-$language", contentType = "spacing") {
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
+}
+
+private sealed interface SourcesFilterRow {
+    data class Language(val language: String, val enabled: Boolean) : SourcesFilterRow
+    data class Item(val source: Source) : SourcesFilterRow
 }
 
 @Composable

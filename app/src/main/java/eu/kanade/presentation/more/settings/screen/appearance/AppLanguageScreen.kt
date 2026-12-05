@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
@@ -32,9 +31,11 @@ import tachiyomi.i18n.R
 import tachiyomi.i18n.label_default
 import tachiyomi.i18n.pref_app_language
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixScroll
-import top.yukonga.miuix.kmp.basic.Card
+import tachiyomi.presentation.core.util.plus
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 
@@ -70,16 +71,15 @@ class AppLanguageScreen : Screen() {
         ) { contentPadding ->
             LazyColumn(
                 modifier = Modifier
-                    .padding(contentPadding)
                     .fillMaxSize()
                     .selectableGroup()
                     .miuixScroll(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = contentPadding + PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 overscrollEffect = null,
             ) {
                 items(langs, key = { it.langTag }) { language ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    GlassCard(modifier = Modifier.fillMaxWidth(), colors = popupCardColors()) {
                         RadioButtonPreference(
                             title = language.displayName,
                             summary = language.localizedDisplayName?.takeIf { it != language.displayName },

@@ -3,12 +3,9 @@ package eu.kanade.tachiyomi.ui.manga.track
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -45,12 +42,12 @@ import eu.kanade.presentation.track.TrackInfoDialogHome
 import eu.kanade.presentation.track.TrackScoreSelector
 import eu.kanade.presentation.track.TrackStatusSelector
 import eu.kanade.presentation.track.TrackerSearch
+import eu.kanade.presentation.track.trackDateRange
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
-import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -67,13 +64,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.core.metro.AppCoroutineScope
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.Delete
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
@@ -98,13 +91,17 @@ import tachiyomi.i18n.track_started_reading_date
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.miuix.FilledTonalButton
 import tachiyomi.presentation.core.components.miuix.Text
-import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
-import kotlin.time.Clock
-import kotlin.time.Instant
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class TrackInfoDialogHomeScreen(
     private val mangaId: Long,
@@ -518,53 +515,6 @@ data class TrackDateSelectorScreen(
     private val start: Boolean,
 ) : Screen() {
 
-    @Transient
-    private val selectableDates = object : SelectableDates {
-        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-            val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
-
-            // Disallow future dates
-            if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
-
-            val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-            val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-            return when {
-                // Disallow setting start date after finish date
-                start && finishDate != null -> {
-                    targetDate <= finishDate
-                }
-                // Disallow setting finish date before start date
-                !start && startDate != null -> {
-                    startDate <= targetDate
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-
-        override fun isSelectableYear(year: Int): Boolean {
-            // Disallow future years
-            if (year > Clock.System.now().toLocalDateTime(TimeZone.UTC).year) return false
-
-            val finishDate = track.finishDate?.toLocalDateTime(TimeZone.UTC)
-            val startDate = track.startDate?.toLocalDateTime(TimeZone.UTC)
-            return when {
-                // Disallow setting start year after finish year
-                start && finishDate != null -> {
-                    year <= finishDate.year
-                }
-                // Disallow setting finish year before start year
-                !start && startDate != null -> {
-                    startDate.year <= year
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-    }
-
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
@@ -583,8 +533,8 @@ data class TrackDateSelectorScreen(
             } else {
                 stringResource(MR.strings.track_finished_reading_date)
             },
-            initialSelectedDateMillis = viewModel.initialSelection,
-            selectableDates = selectableDates,
+            initialDate = viewModel.initialSelection,
+            dateRange = viewModel.dateRange,
             onConfirm = {
                 viewModel.setDate(it)
                 navigator.pop()
@@ -612,17 +562,18 @@ data class TrackDateSelectorScreen(
 
         private val tracker = trackerManager.get(trackerId)!!
 
-        // In UTC
-        val initialSelection: Long
-            get() {
-                val date = (if (start) track.startDate else track.finishDate) ?: Clock.System.now()
-                return date.toEpochMilliseconds().convertEpochMillisZone(TimeZone.currentSystemDefault(), TimeZone.UTC)
-            }
+        private fun kotlin.time.Instant.localDate(): LocalDate =
+            Instant.ofEpochMilli(toEpochMilliseconds()).atZone(ZoneId.systemDefault()).toLocalDate()
 
-        // In UTC
-        fun setDate(millis: Long) {
-            // Convert to local time
-            val localMillis = millis.convertEpochMillisZone(TimeZone.UTC, TimeZone.currentSystemDefault())
+        val initialSelection: LocalDate
+            get() = (if (start) track.startDate else track.finishDate)?.localDate() ?: LocalDate.now()
+
+        val dateRange: ClosedRange<LocalDate>
+            get() = trackDateRange(start, track.startDate?.localDate(), track.finishDate?.localDate(), LocalDate.now())
+
+        fun setDate(date: LocalDate) {
+            if (date !in dateRange) return
+            val localMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             appScope.launch {
                 if (start) {
                     tracker.setRemoteStartDate(track.toDbTrack(), localMillis)
@@ -653,7 +604,7 @@ data class TrackDateRemoverScreen(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.Delete,
+                    imageVector = MiuixIcons.Glass.Delete,
                     contentDescription = null,
                 )
             },
@@ -674,23 +625,23 @@ data class TrackDateRemoverScreen(
                 )
             },
             buttons = {
-                FlowRow(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(onClick = navigator::pop) {
+                    GlassDialogButton(
+                        onClick = navigator::pop,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                    FilledTonalButton(
+                    GlassDialogButton(
                         onClick = {
                             viewModel.removeDate()
                             navigator.popUntil { it is TrackInfoDialogHomeScreen }
                         },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Destructive,
                     ) {
                         Text(text = stringResource(MR.strings.action_remove))
                     }
@@ -865,7 +816,7 @@ data class TrackerRemoveScreen(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.Delete,
+                    imageVector = MiuixIcons.Glass.Delete,
                     contentDescription = null,
                 )
             },
@@ -877,7 +828,7 @@ data class TrackerRemoveScreen(
             },
             text = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalArrangement = Arrangement.spacedBy(MiuixTheme.padding.small),
                 ) {
                     Text(
                         text = stringResource(MR.strings.track_delete_text, serviceName),
@@ -893,27 +844,24 @@ data class TrackerRemoveScreen(
                 }
             },
             buttons = {
-                FlowRow(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        MaterialTheme.padding.small,
-                        Alignment.End,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(onClick = navigator::pop) {
+                    GlassDialogButton(
+                        onClick = navigator::pop,
+                        modifier = Modifier.weight(1f),
+                    ) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                    FilledTonalButton(
+                    GlassDialogButton(
                         onClick = {
                             viewModel.unregisterTracking(serviceId)
                             if (removeRemoteTrack) viewModel.deleteMangaFromService()
                             navigator.pop()
                         },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
+                        modifier = Modifier.weight(1f),
+                        role = GlassDialogButtonRole.Destructive,
                     ) {
                         Text(text = stringResource(MR.strings.action_ok))
                     }

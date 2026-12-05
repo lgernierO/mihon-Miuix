@@ -5,8 +5,18 @@ import androidx.compose.material3.CardColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.CardColors as MiuixCardColors
+
+@Composable
+fun popupCardColors(): MiuixCardColors =
+    if (LocalMiuixPopupBackdrop.current == null) {
+        GlassCardDefaults.colors(color = MiuixTheme.colorScheme.secondaryContainer)
+    } else {
+        GlassCardDefaults.colors()
+    }
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -15,7 +25,7 @@ fun ElevatedCard(
     shape: Shape? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(modifier = modifier, content = content)
+    GlassCard(modifier = modifier, colors = popupCardColors(), content = content)
 }
 
 @Composable
@@ -24,12 +34,12 @@ fun OutlinedCard(
     colors: CardColors? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = modifier,
         colors = if (colors == null) {
-            CardDefaults.defaultColors()
+            popupCardColors()
         } else {
-            CardDefaults.defaultColors(color = colors.containerColor, contentColor = colors.contentColor)
+            GlassCardDefaults.colors(color = colors.containerColor, contentColor = colors.contentColor)
         },
         content = content,
     )

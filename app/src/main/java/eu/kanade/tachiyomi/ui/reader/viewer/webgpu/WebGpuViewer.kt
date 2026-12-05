@@ -37,6 +37,7 @@ import eu.kanade.tachiyomi.ui.reader.model.DownloadStream
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.model.shouldMoveToRequestedPage
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.TransitionAnimation
@@ -307,6 +308,10 @@ open class WebGpuViewer(
     // Read from the render and decode threads, via the prevChapter/nextChapter getters.
     @Volatile
     var viewerChapters: ViewerChapters? = null
+
+    @Volatile
+    protected var chapterNavigationVersion = 0L
+        private set
 
     val pages: List<ReaderPage>? get() = (currentPage as? ViewerReaderPage)?.page?.chapter?.pages
 
@@ -796,11 +801,7 @@ open class WebGpuViewer(
         viewerState.apply {
             fetchPage = fetch@{ index ->
                 val current = currentPage ?: return@fetch null
-
-                // For index 0, return the current spread
-                if (index == 0) {
-                    return@fetch buildSpreadPage(getSpreadAnchor(current))
-                }
+                if (index == 0) return@fetch buildSpreadPage(getSpreadAnchor(current))
 
                 // Navigate by spreads from current
                 var page = current
@@ -858,7 +859,9 @@ open class WebGpuViewer(
             if (old?.fastRenderingOnly != new.fastRenderingOnly) {
                 viewerState.enableTiles = !new.fastRenderingOnly
             }
-            if (old?.holdUntilFinal != new.holdUntilFinal) viewerState.holdUntilFinal = new.holdUntilFinal
+            if (old?.holdUntilFinal != new.holdUntilFinal) {
+                viewerState.holdUntilFinal = new.holdUntilFinal
+            }
             if (old?.imageFilters != new.imageFilters) imageFilters.update(new.imageFilters)
             if (old?.tileFilters != new.tileFilters) tileFilters.update(new.tileFilters)
             if (old?.upscaler != new.upscaler) upscaler.update(new.upscaler)
@@ -1052,7 +1055,10 @@ open class WebGpuViewer(
 
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewer(modifier = modifier.mouseWheelPaging(this), state = viewerState)
+        ImageViewer(
+            modifier = modifier.mouseWheelPaging(this),
+            state = viewerState,
+        )
     }
 
     private val cropBorders: Boolean
@@ -1813,10 +1819,21 @@ open class WebGpuViewer(
         val pages = chapters.currChapter.pages
         if (pages.isNullOrEmpty()) return
 
+        val moveToRequested = shouldMoveToRequestedPage(
+            viewerChapters?.currChapter?.chapter?.id,
+            chapters.currChapter.chapter.id,
+            chapters.isExplicitNavigation,
+        )
+        if (moveToRequested) {
+            chapterNavigationVersion++
+            // Keep the cancelled job until its cleanup resets the continuous slide offset.
+            viewerState.animationJob?.cancel()
+            viewerState.pageOffset = 0f
+            viewerState.transitionFromPage = null
+        }
         this.viewerChapters = chapters
-
-        // Only when nothing shows yet - re-setting chapters must not move the page.
-        val page = currentPage ?: getPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+        val page = currentPage?.takeUnless { moveToRequested }
+            ?: getPage(pages[chapters.currChapter.requestedPage.coerceIn(0, pages.lastIndex)])
         val anchor = getSpreadAnchor(page)
         currentPage = anchor
         progressPage(anchor)?.let { activity.onPageSelected(it.page) }
@@ -1824,6 +1841,7 @@ open class WebGpuViewer(
 
         viewerState.apply {
             onPageChange = onPageChange@{ delta ->
+                val navigationVersion = chapterNavigationVersion
                 // The viewer already showed the page at fetchPage(delta).
                 // We need to update currentPage to match that.
                 val current = currentPage ?: return@onPageChange
@@ -1844,6 +1862,7 @@ open class WebGpuViewer(
                 // MainScope, not the state's: that one dispatches inside the frame callback.
                 val settled = page
                 this@WebGpuViewer.scope.launch {
+                    if (navigationVersion != chapterNavigationVersion) return@launch
                     if (!isContinuous) {
                         if (!activity.isScrollingThroughPages) {
                             activity.hideMenu()

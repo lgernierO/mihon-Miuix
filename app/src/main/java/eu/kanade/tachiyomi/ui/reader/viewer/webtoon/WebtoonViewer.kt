@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.model.shouldMoveToRequestedPage
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
@@ -54,6 +55,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Frame containing the recycler view.
      */
     private val frame = WebtoonFrame(activity)
+
+    // The frame owns whole-strip zoom/pan, not just the recycler's scroll position.
+    override val backdropView get() = frame
 
     /**
      * Distance to scroll when the user taps on one side of the recycler view.
@@ -207,13 +211,18 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Tells this viewer to set the given [chapters] as active.
      */
     override fun setChapters(chapters: ViewerChapters) {
+        val moveToRequested = shouldMoveToRequestedPage(
+            webtoonItems.currentChapter?.chapter?.id,
+            chapters.currChapter.chapter.id,
+            chapters.isExplicitNavigation,
+        )
         val forceTransition = general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 
-        if (recycler.isGone) {
+        if (recycler.isGone || moveToRequested) {
             logcat { "Recycler first layout" }
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            moveToPage(pages[chapters.currChapter.requestedPage.coerceIn(0, pages.lastIndex)])
             recycler.isVisible = true
         }
     }

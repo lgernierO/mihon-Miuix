@@ -1,19 +1,8 @@
 package tachiyomi.presentation.core.components.miuix
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.runtime.Composable
@@ -29,12 +18,11 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.theme.contentColorWithContrast
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import androidx.compose.material3.LocalContentColor as MaterialLocalContentColor
 
 /**
- * Miuix 0.9.4 has no Chip component. Its native Button provides the same selectable action
+ * Miuix has no Chip component. Its native Button provides the same selectable action
  * without a second, application-drawn control system.
  */
 @Composable
@@ -149,26 +137,4 @@ fun SuggestionChip(
             Box { label() }
         }
     }
-}
-
-/**
- * Source listing and global-search filters share one compact toolbar band. Natural label widths
- * scroll horizontally at narrow widths instead of stretching or clipping one selected action.
- */
-@Composable
-fun CompactActionRow(
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = TopAppBarDefaults.TitlePadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
 }

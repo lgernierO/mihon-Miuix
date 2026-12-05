@@ -1,6 +1,5 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -11,6 +10,7 @@ import tachiyomi.i18n.ext_content_warning_mixed
 import tachiyomi.i18n.ext_content_warning_mixed_description
 import tachiyomi.i18n.ext_content_warning_nsfw
 import tachiyomi.i18n.ext_content_warning_nsfw_description
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class ContentWarningLabel(
     val title: StringResource,
@@ -26,11 +26,11 @@ internal val ContentWarning.label: ContentWarningLabel?
         ContentWarning.MIXED -> ContentWarningLabel(
             title = MR.strings.ext_content_warning_mixed,
             description = MR.strings.ext_content_warning_mixed_description,
-            color = MaterialTheme.colorScheme.primary,
+            color = MiuixTheme.colorScheme.primary,
         )
         ContentWarning.NSFW -> ContentWarningLabel(
             title = MR.strings.ext_content_warning_nsfw,
             description = MR.strings.ext_content_warning_nsfw_description,
-            color = MaterialTheme.colorScheme.error,
+            color = MiuixTheme.colorScheme.error,
         )
     }

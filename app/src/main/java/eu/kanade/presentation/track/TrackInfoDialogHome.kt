@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -22,20 +21,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.components.AppBarIcon
-import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.manga.track.TrackItem
 import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.toJavaLocalDate
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_copy_link
 import tachiyomi.i18n.action_open_in_browser
@@ -50,21 +43,25 @@ import tachiyomi.i18n.status
 import tachiyomi.i18n.track_finished_reading_date
 import tachiyomi.i18n.track_started_reading_date
 import tachiyomi.i18n.tracked_privately
-import tachiyomi.presentation.core.components.miuix.Surface
+import tachiyomi.presentation.core.components.miuix.AppGlassIconDropdownMenu
+import tachiyomi.presentation.core.components.miuix.CompactActionIcon
+import tachiyomi.presentation.core.components.miuix.CompactIconButtonSize
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixVerticalScroll
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
+import top.yukonga.miuix.kmp.icon.glass.Hide
+import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -172,12 +169,12 @@ private fun TrackInfoItem(
                 badge = {
                     if (private) {
                         Badge(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = MiuixTheme.colorScheme.primary,
+                            contentColor = MiuixTheme.colorScheme.onPrimary,
                             modifier = Modifier.absoluteOffset(x = (-5).dp),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.VisibilityOff,
+                                imageVector = MiuixIcons.Glass.Hide,
                                 contentDescription = stringResource(MR.strings.tracked_privately),
                                 modifier = Modifier.size(14.dp),
                             )
@@ -208,8 +205,8 @@ private fun TrackInfoItem(
                     text = title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline1,
+                    color = MiuixTheme.colorScheme.onSurface,
                 )
             }
             TrackInfoItemMenu(
@@ -221,8 +218,9 @@ private fun TrackInfoItem(
             )
         }
 
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            colors = popupCardColors(),
         ) {
             TrackDetailsItem(
                 title = stringResource(MR.strings.status),
@@ -301,7 +299,7 @@ private fun TrackInfoItemMenu(
     private: Boolean,
     onTogglePrivate: (() -> Unit)?,
 ) {
-    WindowIconDropdownMenu(
+    AppGlassIconDropdownMenu(
         entry = DropdownEntry(
             items = buildList {
                 add(
@@ -340,23 +338,11 @@ private fun TrackInfoItemMenu(
         ),
         minWidth = 48.dp,
         minHeight = 48.dp,
+        size = CompactIconButtonSize,
     ) {
-        AppBarIcon(
-            imageVector = MiuixIcons.More,
+        CompactActionIcon(
+            imageVector = MiuixIcons.Glass.More,
             contentDescription = stringResource(MR.strings.label_more),
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun TrackInfoDialogHomePreviews(
-    @PreviewParameter(TrackInfoDialogHomePreviewProvider::class)
-    content: @Composable () -> Unit,
-) {
-    TachiyomiPreviewTheme {
-        Surface {
-            content()
-        }
     }
 }

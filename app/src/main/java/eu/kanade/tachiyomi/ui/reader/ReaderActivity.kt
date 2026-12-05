@@ -18,11 +18,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -64,6 +66,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
+import eu.kanade.presentation.reader.ReaderChapterListDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
@@ -72,6 +75,7 @@ import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
+import eu.kanade.presentation.reader.rememberReaderBackdrop
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -93,6 +97,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
@@ -123,11 +128,15 @@ import tachiyomi.i18n.off
 import tachiyomi.i18n.on
 import tachiyomi.i18n.picture_saved
 import tachiyomi.i18n.share_page_info
-import tachiyomi.presentation.core.components.miuix.AlertDialog
+import tachiyomi.i18n.unknown_error
 import tachiyomi.presentation.core.components.miuix.CircularProgressIndicator
+import tachiyomi.presentation.core.components.miuix.LocalMiuixBackdrop
+import tachiyomi.presentation.core.components.miuix.LocalMiuixPopupBackdrop
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class ReaderActivity : BaseActivity() {
 
@@ -196,7 +205,7 @@ class ReaderActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        setComposeContent {
+        setComposeContent(recordRootBackdrop = false) {
             val state by viewModel.state.collectAsState()
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
@@ -208,9 +217,19 @@ class ReaderActivity : BaseActivity() {
             val navigation = settingsViewModel.navigation.collectAsState().value
 
             val backgroundColor = remember(general.theme) { Color(baseContext.readerBackgroundColor(general.theme)) }
+            val activeViewer by viewerFlow.collectAsState()
             val colorOverlayBlendMode = remember(colorOverlayMode) {
                 ReaderPreferences.ColorFilterMode.getOrNull(colorOverlayMode)?.second
             }
+            val readerBackdrop = rememberReaderBackdrop(
+                viewer = activeViewer,
+                enabled = state.menuVisible ||
+                    state.dialog != null || state.isLoadingAdjacentChapter,
+                backgroundColor = backgroundColor,
+                brightness = brightness,
+                overlayColor = colorOverlay.takeIf { colorOverlayEnabled },
+                overlayBlendMode = colorOverlayBlendMode,
+            )
 
             LaunchedEffect(brightness) { setWindowBrightness(brightness) }
 
@@ -224,112 +243,151 @@ class ReaderActivity : BaseActivity() {
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(backgroundColor)
-                    .onPreviewKeyEvent(::onKeyEvent)
-                    .focusRequester(focusRequester)
-                    .focusable()
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            navigationOverlayState.hide()
+            CompositionLocalProvider(LocalMiuixPopupBackdrop provides readerBackdrop.pageSource) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(backgroundColor)
+                        .onPreviewKeyEvent(::onKeyEvent)
+                        .focusRequester(focusRequester)
+                        .focusable()
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                navigationOverlayState.hide()
+                            }
+                        }
+                        .then(if (general.keepScreenOn) Modifier.keepScreenOn() else Modifier),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .then(readerBackdrop.modifier)
+                            .background(backgroundColor),
+                    ) {
+                        ReaderViewer()
+                        if (!isLoadingViewer) {
+                            ReaderContentOverlay(
+                                brightness = brightness,
+                                color = colorOverlay.takeIf { colorOverlayEnabled },
+                                colorBlendMode = colorOverlayBlendMode,
+                            )
                         }
                     }
-                    .then(if (general.keepScreenOn) Modifier.keepScreenOn() else Modifier),
-            ) {
-                ReaderViewer()
 
-                if (isLoadingViewer) {
-                    LoadingScreen()
-                    return@Box
-                }
-
-                ReaderContentOverlay(
-                    brightness = brightness,
-                    color = colorOverlay.takeIf { colorOverlayEnabled },
-                    colorBlendMode = colorOverlayBlendMode,
-                )
-
-                if (!state.menuVisible && showPageNumber) {
-                    ReaderPageIndicator(
-                        currentPage = state.currentPage,
-                        totalPages = state.totalPages,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
-                    )
-                }
-
-                if (flashOnPageChange) {
-                    DisplayRefreshHost(hostState = displayRefreshHost)
-                }
-
-                ReaderNavigationOverlay(state = navigationOverlayState)
-
-                AppBars(state = state)
-            }
-
-            if (state.isLoadingAdjacentChapter) {
-                AlertDialog(
-                    onDismissRequest = {},
-                    confirmButton = {},
-                    text = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator()
-                            Text(stringResource(MR.strings.loading))
+                    Box(Modifier.fillMaxSize().then(readerBackdrop.chromeModifier)) {
+                        if (isLoadingViewer) {
+                            LoadingScreen()
+                            return@Box
                         }
-                    },
-                )
-            }
 
-            val onDismissRequest = viewModel::closeDialog
-            when (state.dialog) {
-                is ReaderViewModel.Dialog.Settings -> {
-                    ReaderSettingsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onShowMenus = { setMenuVisibility(true) },
-                        // The filter preview hides reading controls without changing the
-                        // system-bar insets beneath the open settings window.
-                        onHideMenus = { viewModel.showMenus(false) },
-                        viewModel = settingsViewModel,
-                    )
-                }
-                is ReaderViewModel.Dialog.ReadingModeSelect -> {
-                    ReadingModeSelectDialog(
-                        onDismissRequest = onDismissRequest,
-                        viewModel = settingsViewModel,
-                        onChange = { stringRes ->
-                            menuToggleToast?.cancel()
-                            if (!readerPreferences.showReadingMode.get()) {
-                                menuToggleToast = toast(stringRes)
+                        if (!state.menuVisible && showPageNumber) {
+                            ReaderPageIndicator(
+                                currentPage = state.currentPage,
+                                totalPages = state.totalPages,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding(),
+                            )
+                        }
+
+                        if (flashOnPageChange) {
+                            DisplayRefreshHost(hostState = displayRefreshHost)
+                        }
+
+                        ReaderNavigationOverlay(state = navigationOverlayState)
+
+                        CompositionLocalProvider(LocalMiuixBackdrop provides readerBackdrop.source) {
+                            key(activeViewer) {
+                                AppBars(state = state)
                             }
-                        },
-                    )
+                        }
+
+                        if (state.isLoadingAdjacentChapter) {
+                            GlassFloatingToolbar(
+                                modifier = Modifier.align(Alignment.Center),
+                                backdrop = readerBackdrop.source,
+                                cornerRadius = 28.dp,
+                                outSidePadding = PaddingValues(0.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CircularProgressIndicator(size = 20.dp, strokeWidth = 2.5.dp)
+                                    Text(
+                                        text = stringResource(MR.strings.loading),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                is ReaderViewModel.Dialog.OrientationModeSelect -> {
-                    OrientationSelectDialog(
-                        onDismissRequest = onDismissRequest,
-                        viewModel = settingsViewModel,
-                        onChange = { stringRes ->
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(stringRes)
-                        },
-                    )
+
+                val onDismissRequest = viewModel::closeDialog
+                when (state.dialog) {
+                    is ReaderViewModel.Dialog.Settings -> {
+                        ReaderSettingsDialog(
+                            onDismissRequest = onDismissRequest,
+                            onShowMenus = { setMenuVisibility(true) },
+                            // The filter preview hides reading controls without changing the
+                            // system-bar insets beneath the open settings window.
+                            onHideMenus = { viewModel.showMenus(false) },
+                            viewModel = settingsViewModel,
+                        )
+                    }
+                    is ReaderViewModel.Dialog.ReadingModeSelect -> {
+                        ReadingModeSelectDialog(
+                            onDismissRequest = onDismissRequest,
+                            viewModel = settingsViewModel,
+                            onChange = { stringRes ->
+                                menuToggleToast?.cancel()
+                                if (!readerPreferences.showReadingMode.get()) {
+                                    menuToggleToast = toast(stringRes)
+                                }
+                            },
+                        )
+                    }
+                    is ReaderViewModel.Dialog.OrientationModeSelect -> {
+                        OrientationSelectDialog(
+                            onDismissRequest = onDismissRequest,
+                            viewModel = settingsViewModel,
+                            onChange = { stringRes ->
+                                menuToggleToast?.cancel()
+                                menuToggleToast = toast(stringRes)
+                            },
+                        )
+                    }
+                    is ReaderViewModel.Dialog.ChapterList -> {
+                        ReaderChapterListDialog(
+                            onDismissRequest = onDismissRequest,
+                            manga = state.manga,
+                            chapters = state.allChapters,
+                            currentChapterId = state.currentChapter?.chapter?.id,
+                            downloadedChapterIds = state.downloadedChapterIds,
+                            chapterDownloadStates = state.chapterDownloadStates,
+                            sortDescending = state.chapterListSortDescending,
+                            hiddenChapterIds = state.hiddenChapterIds,
+                            onToggleSort = viewModel::toggleChapterListSort,
+                            onSelectChapter = ::loadSelectedChapter,
+                            onDownloadChapter = viewModel::downloadChapter,
+                            onToggleHideChapter = viewModel::toggleChapterHidden,
+                            onUnhideAllChapters = viewModel::unhideAllChapters,
+                        )
+                    }
+                    is ReaderViewModel.Dialog.PageActions -> {
+                        ReaderPageActionsDialog(
+                            onDismissRequest = onDismissRequest,
+                            onSetAsCover = viewModel::setAsCover,
+                            onShare = viewModel::shareImage,
+                            onSave = viewModel::saveImage,
+                        )
+                    }
+                    null -> {}
                 }
-                is ReaderViewModel.Dialog.PageActions -> {
-                    ReaderPageActionsDialog(
-                        onDismissRequest = onDismissRequest,
-                        onSetAsCover = viewModel::setAsCover,
-                        onShare = viewModel::shareImage,
-                        onSave = viewModel::saveImage,
-                    )
-                }
-                null -> {}
             }
         }
 
@@ -378,6 +436,9 @@ class ReaderActivity : BaseActivity() {
                 when (event) {
                     ReaderViewModel.Event.ReloadViewerChapters -> {
                         viewModel.state.value.viewerChapters?.let(::setChapters)
+                    }
+                    is ReaderViewModel.Event.ChapterError -> {
+                        toast(event.error.message ?: stringResource(MR.strings.unknown_error))
                     }
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
@@ -559,13 +620,12 @@ class ReaderActivity : BaseActivity() {
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
         val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
 
-        val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
-        val verticalNavigator = verticalNavigatorModes.contains(readingMode)
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
         val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
 
         ReaderAppBars(
             visible = state.menuVisible,
+            isWebGpuViewer = viewer is WebGpuViewer,
 
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
@@ -578,20 +638,12 @@ class ReaderActivity : BaseActivity() {
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
 
-            chapterNavigatorType = if (!verticalNavigator) {
-                if (readingMode == ReadingMode.RIGHT_TO_LEFT) {
-                    ChapterNavigatorType.HORIZONTAL_RTL
-                } else {
-                    ChapterNavigatorType.HORIZONTAL_LTR
-                }
+            chapterNavigatorType = if (verticalNavigatorOnLeft) {
+                ChapterNavigatorType.VERTICAL_LEFT
             } else {
-                if (verticalNavigatorOnLeft) {
-                    ChapterNavigatorType.VERTICAL_LEFT
-                } else {
-                    ChapterNavigatorType.VERTICAL_RIGHT
-                }
+                ChapterNavigatorType.VERTICAL_RIGHT
             },
-            verticalNavigatorHeight = verticalNavigatorHeight / 100f,
+            verticalNavigatorHeight = verticalNavigatorHeight.coerceIn(50, 90) / 100f,
             onNextChapter = ::loadNextChapter,
             enabledNext = state.viewerChapters?.nextChapter != null,
             onPreviousChapter = ::loadPreviousChapter,
@@ -606,6 +658,7 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = false
             },
 
+            onClickChapters = viewModel::openChapterListDialog,
             readingMode = ReadingMode.fromPreference(
                 viewModel.getMangaReadingMode(resolveDefault = false),
             ),
@@ -745,7 +798,6 @@ class ReaderActivity : BaseActivity() {
     private fun loadNextChapter() {
         lifecycleScope.launch {
             viewModel.loadNextChapter()
-            moveToPageIndex(0)
         }
     }
 
@@ -756,7 +808,12 @@ class ReaderActivity : BaseActivity() {
     private fun loadPreviousChapter() {
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
+        }
+    }
+
+    private fun loadSelectedChapter(chapterId: Long) {
+        lifecycleScope.launch {
+            viewModel.loadSelectedChapter(chapterId)
         }
     }
 

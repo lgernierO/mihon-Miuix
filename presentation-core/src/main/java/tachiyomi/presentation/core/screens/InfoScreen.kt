@@ -1,8 +1,6 @@
 package tachiyomi.presentation.core.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,19 +18,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Newspaper
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.miuix.Button
+import tachiyomi.presentation.core.components.miuix.LocalMiuixBackdrop
 import tachiyomi.presentation.core.components.miuix.OutlinedButton
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.util.miuixVerticalScroll
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Document
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -51,7 +47,10 @@ fun InfoScreen(
 ) {
     Scaffold(
         bottomBar = {
-            NavigationBar(showDivider = false) {
+            GlassFloatingToolbar(
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                backdrop = LocalMiuixBackdrop.current,
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -84,16 +83,6 @@ fun InfoScreen(
             }
         },
     ) { paddingValues ->
-        // Status bar scrim
-        Box(
-            modifier = Modifier
-                .zIndex(2f)
-                .secondaryItemAlpha()
-                .background(MiuixTheme.colorScheme.surface)
-                .fillMaxWidth()
-                .height(paddingValues.calculateTopPadding()),
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -125,21 +114,5 @@ fun InfoScreen(
 
             content()
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun InfoScaffoldPreview() {
-    InfoScreen(
-        icon = MaterialSymbols.Rounded.Newspaper,
-        headingText = "Heading",
-        subtitleText = "Subtitle",
-        acceptText = "Accept",
-        onAcceptClick = {},
-        rejectText = "Reject",
-        onRejectClick = {},
-    ) {
-        Text("Hello world")
     }
 }

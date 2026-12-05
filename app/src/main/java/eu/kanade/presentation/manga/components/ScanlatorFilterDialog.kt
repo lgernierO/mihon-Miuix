@@ -25,10 +25,11 @@ import tachiyomi.i18n.exclude_scanlators
 import tachiyomi.i18n.no_scanlators_found
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.miuixScroll
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 
 /** A secondary page of the chapter settings sheet, retaining its window and viewport. */
@@ -45,7 +46,8 @@ fun ScanlatorFilterPage(
     var selected by rememberSaveable { mutableStateOf(excludedScanlators.toList()) }
     Column(Modifier.fillMaxWidth()) {
         SmallTitle(text = stringResource(MR.strings.exclude_scanlators))
-        Card(
+        GlassCard(
+            colors = popupCardColors(),
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()

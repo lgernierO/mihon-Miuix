@@ -9,6 +9,7 @@ import tachiyomi.presentation.core.components.miuix.AlertDialog
 import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.LocalDismissState
 
 @Composable
 fun UpdatesDeleteConfirmationDialog(
@@ -21,15 +22,17 @@ fun UpdatesDeleteConfirmationDialog(
         },
         onDismissRequest = onDismissRequest,
         confirmButton = {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
             TextButton(onClick = {
                 onConfirm()
-                onDismissRequest()
+                dismiss()
             }) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },

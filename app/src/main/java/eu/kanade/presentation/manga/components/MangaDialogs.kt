@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,6 +37,8 @@ import tachiyomi.presentation.core.components.miuix.Text
 import tachiyomi.presentation.core.components.miuix.TextButton
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.absoluteValue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -50,15 +51,17 @@ fun DeleteChaptersDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
         confirmButton = {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
             TextButton(
                 onClick = {
-                    onDismissRequest()
                     onConfirm()
+                    dismiss()
                 },
             ) {
                 Text(text = stringResource(MR.strings.action_ok))
@@ -117,7 +120,7 @@ fun SetIntervalDialog(
                         stringResource(MR.strings.manga_interval_expected_update_null),
                     )
                 }
-                Spacer(Modifier.height(MaterialTheme.padding.small))
+                Spacer(Modifier.height(MiuixTheme.padding.small))
 
                 if (onValueChanged != null && (!isReleaseBuildType)) {
                     Text(stringResource(MR.strings.manga_interval_custom_amount))
@@ -147,14 +150,16 @@ fun SetIntervalDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
+            TextButton(onClick = dismiss) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
         confirmButton = {
+            val dismiss = LocalDismissState.current ?: onDismissRequest
             TextButton(onClick = {
                 onValueChanged?.invoke(selectedInterval)
-                onDismissRequest()
+                dismiss()
             }) {
                 Text(text = stringResource(MR.strings.action_ok))
             }

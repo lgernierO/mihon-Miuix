@@ -1,7 +1,6 @@
 package eu.kanade.presentation.more.settings.screen.debug
 
 import android.os.Build
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -24,15 +23,16 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.common.FeatureFlags
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Autorenew
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_reset
 import tachiyomi.i18n.pref_debug_info
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.CompactActionIcon
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class DebugInfoScreen : Screen() {
 
@@ -85,16 +85,16 @@ class DebugInfoScreen : Screen() {
                     title = "Installation ID",
                     subtitle = installationId,
                     widget = {
-                        IconButton(
+                        CompactIconButton(
                             onClick = {
                                 scope.launch {
                                     installationIdPref.set(FeatureFlags.newInstallationId())
                                 }
                             },
                         ) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Autorenew,
-                                tint = MaterialTheme.colorScheme.primary,
+                            CompactActionIcon(
+                                imageVector = MiuixIcons.Glass.Refresh,
+                                tint = MiuixTheme.colorScheme.primary,
                                 contentDescription = stringResource(MR.strings.action_reset),
                             )
                         }

@@ -62,7 +62,7 @@ import tachiyomi.i18n.zoom_start_right
 @Inject
 @SingleIn(AppScope::class)
 class ReaderPreferences(
-    preferenceStore: PreferenceStore,
+    private val preferenceStore: PreferenceStore,
 ) {
 
     // region General
@@ -99,6 +99,11 @@ class ReaderPreferences(
     val verticalNavigatorHeight: Preference<Int> = preferenceStore.getInt(
         "pref_vertical_navigator_height",
         65,
+    )
+
+    fun hiddenChapterIds(mangaId: Long): Preference<Set<String>> = preferenceStore.getStringSet(
+        "reader_hidden_chapters_$mangaId",
+        emptySet(),
     )
 
     val showReadingMode: Preference<Boolean> = preferenceStore.getBoolean("pref_show_reading_mode", true)

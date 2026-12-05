@@ -29,15 +29,20 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.presentation.theme.colorscheme.wallpaperSeedBeforeMonet
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.components.miuix.LocalMiuixGlassEnabled
 import tachiyomi.presentation.core.theme.containerForSelectedIndicator
 import tachiyomi.presentation.core.theme.contentColorWithContrast
 import tachiyomi.presentation.core.theme.neutralSelectionContainer
+import tachiyomi.presentation.core.util.collectAsState
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
+import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -50,19 +55,14 @@ fun TachiyomiTheme(
 ) {
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
-    BaseTachiyomiTheme(
-        appTheme = appTheme ?: uiPreferences.appTheme.get(),
-        isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
-        content = content,
-    )
+    CompositionLocalProvider(LocalMiuixGlassEnabled provides uiPreferences.glassBlur.collectAsState().value) {
+        BaseTachiyomiTheme(
+            appTheme = appTheme ?: uiPreferences.appTheme.collectAsState().value,
+            isAmoled = amoled ?: uiPreferences.themeDarkAmoled.collectAsState().value,
+            content = content,
+        )
+    }
 }
-
-@Composable
-fun TachiyomiPreviewTheme(
-    appTheme: AppTheme = AppTheme.DEFAULT,
-    isAmoled: Boolean = false,
-    content: @Composable () -> Unit,
-) = BaseTachiyomiTheme(appTheme, isAmoled, content)
 
 @Composable
 private fun BaseTachiyomiTheme(
@@ -75,31 +75,26 @@ private fun BaseTachiyomiTheme(
     val legacyScheme = remember(context, appTheme, isDark, isAmoled) {
         getThemeColorScheme(context, appTheme, isDark, isAmoled)
     }
-    val controller = remember(context, appTheme, isDark, isAmoled) {
-        ThemeController(
-            colorSchemeMode = if (appTheme == AppTheme.MONET && !isAmoled) {
-                ColorSchemeMode.MonetSystem
-            } else {
-                ColorSchemeMode.System
-            },
-            lightColors = getThemeColorScheme(context, appTheme, false, false)
-                .toMiuixColors(
-                    dark = false,
-                    stock = appTheme == AppTheme.DEFAULT,
-                    adaptNeutralSelection = appTheme != AppTheme.MONET,
-                ),
-            darkColors = getThemeColorScheme(context, appTheme, true, isAmoled)
-                .toMiuixColors(
-                    dark = true,
-                    stock = appTheme == AppTheme.DEFAULT,
-                    amoled = isAmoled,
-                    adaptNeutralSelection = appTheme != AppTheme.MONET,
-                ),
-            isDark = isDark,
-        )
+    val controller = remember(context, appTheme, legacyScheme, isDark, isAmoled) {
+        if (appTheme == AppTheme.MONET) {
+            ThemeController(
+                colorSchemeMode = ColorSchemeMode.MonetSystem,
+                keyColor = wallpaperSeedBeforeMonet(context),
+                colorSpec = ThemeColorSpec.Spec2025,
+                paletteStyle = ThemePaletteStyle.Expressive,
+                isDark = isDark,
+            )
+        } else {
+            val palette = legacyScheme.toMiuixColors(dark = isDark, stock = appTheme == AppTheme.DEFAULT)
+            ThemeController(lightColors = palette, darkColors = palette, isDark = isDark)
+        }
     }
 
-    val colors = controller.currentColors()
+    val rawColors = controller.currentColors()
+    val useBlackSurface = isDark && isAmoled
+    val colors = remember(rawColors, useBlackSurface) {
+        if (useBlackSurface) rawColors.withBlackSurfaces() else rawColors
+    }
     val textStyles = remember { defaultTextStyles() }
     val materialColors = remember(colors, legacyScheme, isDark, isAmoled) {
         colors.toMaterialColors(legacyScheme, isDark && isAmoled)
@@ -112,10 +107,9 @@ private fun BaseTachiyomiTheme(
         shapes = Shapes(),
     ) {
         MiuixTheme(controller = controller, textStyles = textStyles) {
-            CompositionLocalProvider(
-                androidx.compose.material3.LocalContentColor provides colors.onSurface,
-                content = content,
-            )
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onSurface) {
+                if (useBlackSurface) MiuixTheme(colors = colors, content = content) else content()
+            }
         }
     }
 }
@@ -153,8 +147,6 @@ private fun Colors.withDisabledSecondaryColors(): Colors {
 private fun ColorScheme.toMiuixColors(
     dark: Boolean,
     stock: Boolean,
-    amoled: Boolean = false,
-    adaptNeutralSelection: Boolean = true,
 ): Colors {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val colors = if (stock) {
@@ -215,28 +207,22 @@ private fun ColorScheme.toMiuixColors(
             dividerLine = outlineVariant,
         )
     }
-    val resolvedColors = if (dark && amoled) {
-        colors.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceContainer = Color(0xFF0C0C0C),
-            surfaceContainerHigh = Color(0xFF131313),
-            surfaceContainerHighest = Color(0xFF1B1B1B),
-        )
-    } else {
-        colors
-    }
     return if (stock) {
-        resolvedColors
+        colors
     } else {
-        val selectionColors = if (adaptNeutralSelection) {
-            resolvedColors.withDistinctNeutralSelection()
-        } else {
-            resolvedColors
-        }
-        selectionColors.withReadableContentColors().withDisabledSecondaryColors()
+        colors.withDistinctNeutralSelection()
+            .withReadableContentColors()
+            .withDisabledSecondaryColors()
     }
 }
+
+private fun Colors.withBlackSurfaces(): Colors = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceContainer = Color(0xFF0C0C0C),
+    surfaceContainerHigh = Color(0xFF131313),
+    surfaceContainerHighest = Color(0xFF1B1B1B),
+)
 
 private fun Colors.toMaterialColors(legacy: ColorScheme, amoled: Boolean): ColorScheme = legacy.copy(
     primary = primary,

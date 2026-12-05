@@ -1,11 +1,15 @@
 package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,16 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.interactor.SetMigrateSorting
+import eu.kanade.presentation.browse.components.BrowseActionIcon
 import eu.kanade.presentation.browse.components.SourceIcon
-import eu.kanade.presentation.components.AppBarIcon
 import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
-import mihon.icons.materialsymbols.rounded.Numbers
-import mihon.icons.materialsymbols.rounded.SortByAlpha
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.action_asc
@@ -33,26 +32,30 @@ import tachiyomi.i18n.information_empty_library
 import tachiyomi.i18n.migration_selection_prompt
 import tachiyomi.i18n.not_installed
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
-import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
-import tachiyomi.presentation.core.components.miuix.IconButton
+import tachiyomi.presentation.core.components.miuix.CompactIconButton
 import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.NumeralSystemConversion
+import top.yukonga.miuix.kmp.icon.glass.PageDown
+import top.yukonga.miuix.kmp.icon.glass.PageUp
+import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun MigrateSourceScreen(
     state: MigrateSourceViewModel.State,
     contentPadding: PaddingValues,
+    listState: LazyListState,
     onClickItem: (Source) -> Unit,
-    onToggleSortingDirection: () -> Unit,
-    onToggleSortingMode: () -> Unit,
 ) {
     val context = LocalContext.current
     when {
@@ -65,15 +68,12 @@ fun MigrateSourceScreen(
             MigrateSourceList(
                 list = state.items,
                 contentPadding = contentPadding,
+                listState = listState,
                 onClickItem = onClickItem,
                 onLongClickItem = { source ->
                     val sourceId = source.id.toString()
                     context.copyToClipboard(sourceId, sourceId)
                 },
-                sortingMode = state.sortingMode,
-                onToggleSortingMode = onToggleSortingMode,
-                sortingDirection = state.sortingDirection,
-                onToggleSortingDirection = onToggleSortingDirection,
             )
     }
 }
@@ -82,57 +82,14 @@ fun MigrateSourceScreen(
 private fun MigrateSourceList(
     list: List<Pair<Source, Long>>,
     contentPadding: PaddingValues,
+    listState: LazyListState,
     onClickItem: (Source) -> Unit,
     onLongClickItem: (Source) -> Unit,
-    sortingMode: SetMigrateSorting.Mode,
-    onToggleSortingMode: () -> Unit,
-    sortingDirection: SetMigrateSorting.Direction,
-    onToggleSortingDirection: () -> Unit,
 ) {
     ScrollbarLazyColumn(
+        state = listState,
         contentPadding = contentPadding + topSmallPaddingValues,
     ) {
-        stickyHeader(key = STICKY_HEADER_KEY_PREFIX) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MiuixTheme.colorScheme.background)
-                    .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(MR.strings.migration_selection_prompt),
-                    modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.subtitle,
-                )
-
-                IconButton(onClick = onToggleSortingMode) {
-                    when (sortingMode) {
-                        SetMigrateSorting.Mode.ALPHABETICAL -> AppBarIcon(
-                            imageVector = MaterialSymbols.Rounded.SortByAlpha,
-                            contentDescription = stringResource(MR.strings.action_sort_alpha),
-                        )
-                        SetMigrateSorting.Mode.TOTAL -> AppBarIcon(
-                            imageVector = MaterialSymbols.Rounded.Numbers,
-                            contentDescription = stringResource(MR.strings.action_sort_count),
-                        )
-                    }
-                }
-                IconButton(onClick = onToggleSortingDirection) {
-                    when (sortingDirection) {
-                        SetMigrateSorting.Direction.ASCENDING -> AppBarIcon(
-                            imageVector = MaterialSymbols.Rounded.ArrowUpward,
-                            contentDescription = stringResource(MR.strings.action_asc),
-                        )
-                        SetMigrateSorting.Direction.DESCENDING -> AppBarIcon(
-                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
-                            contentDescription = stringResource(MR.strings.action_desc),
-                        )
-                    }
-                }
-            }
-        }
-
         items(
             items = list,
             key = { (source, _) -> "migrate-${source.id}" },
@@ -144,6 +101,58 @@ private fun MigrateSourceList(
                 onClickItem = { onClickItem(source) },
                 onLongClickItem = { onLongClickItem(source) },
             )
+        }
+    }
+}
+
+/** Kept with the browse tabs so it remains reachable while the source list passes underneath. */
+@Composable
+fun MigrateSourceSortingHeader(
+    sortingMode: SetMigrateSorting.Mode,
+    onToggleSortingMode: () -> Unit,
+    sortingDirection: SetMigrateSorting.Direction,
+    onToggleSortingDirection: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(MR.strings.migration_selection_prompt),
+            modifier = Modifier.weight(1f),
+            style = MiuixTheme.textStyles.subtitle,
+        )
+
+        CompactIconButton(onClick = onToggleSortingMode) {
+            when (sortingMode) {
+                SetMigrateSorting.Mode.ALPHABETICAL -> BrowseActionIcon(
+                    imageVector = MiuixIcons.Glass.Sort,
+                    contentDescription = stringResource(MR.strings.action_sort_alpha),
+                    size = 27.dp,
+                )
+                SetMigrateSorting.Mode.TOTAL -> BrowseActionIcon(
+                    imageVector = MiuixIcons.Glass.NumeralSystemConversion,
+                    contentDescription = stringResource(MR.strings.action_sort_count),
+                    size = 27.dp,
+                )
+            }
+        }
+        CompactIconButton(onClick = onToggleSortingDirection) {
+            when (sortingDirection) {
+                SetMigrateSorting.Direction.ASCENDING -> BrowseActionIcon(
+                    imageVector = MiuixIcons.Glass.PageUp,
+                    contentDescription = stringResource(MR.strings.action_asc),
+                    size = 26.dp,
+                )
+                SetMigrateSorting.Direction.DESCENDING -> BrowseActionIcon(
+                    imageVector = MiuixIcons.Glass.PageDown,
+                    contentDescription = stringResource(MR.strings.action_desc),
+                    size = 26.dp,
+                )
+            }
         }
     }
 }
@@ -161,7 +170,8 @@ private fun MigrateSourceItem(
         LocaleHelper.getSourceDisplayName(source.lang, context).takeIf { source.lang.isNotEmpty() },
         stringResource(MR.strings.not_installed).takeIf { source.isStub },
     ).joinToString(" · ").ifEmpty { null }
-    Card(
+    GlassCard(
+        colors = popupCardColors(),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -175,6 +185,10 @@ private fun MigrateSourceItem(
             startAction = { SourceIcon(source = source, modifier = Modifier.size(40.dp)) },
             endActions = {
                 Badge(
+                    modifier = Modifier
+                        .widthIn(min = 48.dp)
+                        .wrapContentWidth()
+                        .sizeIn(minWidth = 20.dp, minHeight = 20.dp),
                     containerColor = MiuixTheme.colorScheme.secondaryVariant,
                     contentColor = MiuixTheme.colorScheme.onSecondaryVariant,
                 ) {

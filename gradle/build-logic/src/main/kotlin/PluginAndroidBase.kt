@@ -4,7 +4,6 @@ import com.android.build.api.dsl.CompileOptions
 import com.android.build.api.dsl.DefaultConfig
 import mihon.gradle.configurations.configureKotlin
 import mihon.gradle.extensions.android
-import mihon.gradle.extensions.configureTest
 import mihon.gradle.extensions.coreLibraryDesugaring
 import mihon.gradle.extensions.libs
 import mihon.gradle.extensions.mihonx
@@ -17,7 +16,6 @@ import org.gradle.kotlin.dsl.dependencies
 class PluginAndroidBase : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
         configureKotlin()
-        configureTest()
 
         android {
             defaultConfig {

@@ -3,7 +3,6 @@ package eu.kanade.presentation.more.settings.screen.browse.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
@@ -23,7 +22,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.plus
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ExtensionStoresScreen(
@@ -43,10 +43,11 @@ fun ExtensionStoresScreen(
                 navigateUp = navigateUp,
                 title = stringResource(MR.strings.extensionStores),
                 scrollBehavior = scrollBehavior,
+                scrollState = lazyListState,
                 actions = {
                     IconButton(onClick = onClickRefresh) {
                         AppBarIcon(
-                            imageVector = MiuixIcons.Refresh,
+                            imageVector = MiuixIcons.Glass.Refresh,
                             contentDescription = stringResource(resource = MR.strings.action_webview_refresh),
                         )
                     }
@@ -72,7 +73,7 @@ fun ExtensionStoresScreen(
             repos = state.stores,
             lazyListState = lazyListState,
             paddingValues = paddingValues + topSmallPaddingValues +
-                PaddingValues(horizontal = MaterialTheme.padding.medium),
+                PaddingValues(horizontal = MiuixTheme.padding.medium),
             onCopy = onCopy,
             onOpenWebsite = onOpenWebsite,
             onOpenDiscord = onOpenDiscord,

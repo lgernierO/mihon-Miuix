@@ -7,6 +7,8 @@ import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuous
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.model.shouldMoveToRequestedPage
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelPaging
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -27,7 +29,10 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
 
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewerContinuous(modifier = modifier.mouseWheelPaging(this), state = state)
+        ImageViewerContinuous(
+            modifier = modifier.mouseWheelPaging(this),
+            state = state,
+        )
     }
 
     init {
@@ -68,8 +73,11 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
      * reveal the page above would otherwise walk progress back past pages still on screen.
      */
     private fun select(imagePage: ImagePage) {
+        val navigationVersion = chapterNavigationVersion
         val page = readerPageFor(imagePage) ?: return
-        scope.launch { activity.onPageSelected(page) }
+        scope.launch {
+            if (navigationVersion == chapterNavigationVersion) activity.onPageSelected(page)
+        }
     }
 
     private fun readerPageFor(imagePage: ImagePage): ReaderPage? {
@@ -97,8 +105,22 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
 
     override fun moveLeft() = scrollByHalfPage(-1)
 
+    override fun setChapters(chapters: ViewerChapters) {
+        val resetViewport = shouldMoveToRequestedPage(
+            viewerChapters?.currChapter?.chapter?.id,
+            chapters.currChapter.chapter.id,
+            chapters.isExplicitNavigation,
+        )
+        super.setChapters(chapters)
+        if (resetViewport) resetScrollPosition()
+    }
+
     override fun moveToPage(page: ReaderPage) {
         super.moveToPage(page)
+        resetScrollPosition()
+    }
+
+    private fun resetScrollPosition() {
         wasAtEdge = null
         lastReadThrough = null
         // Also for a jump to the page already showing, which turns nothing to slide in.

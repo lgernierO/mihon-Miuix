@@ -16,10 +16,10 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -30,7 +30,7 @@ fun IconToggleButton(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Button(
+    GlassDialogButton(
         onClick = { onCheckedChange(!checked) },
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -38,7 +38,7 @@ fun IconToggleButton(
                 role = Role.Checkbox
                 toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
             },
-        colors = if (checked) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+        role = if (checked) GlassDialogButtonRole.Primary else GlassDialogButtonRole.Normal,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Row(

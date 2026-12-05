@@ -5,9 +5,6 @@ import androidx.annotation.CallSuper
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators
 import androidx.biometric.BiometricPrompt
-import androidx.biometric.BiometricPrompt.AuthenticationError
-import androidx.biometric.auth.AuthPromptCallback
-import androidx.biometric.auth.startClass2BiometricOrCredentialAuthentication
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -38,14 +35,15 @@ object AuthenticatorUtil {
         confirmationRequired: Boolean = true,
         callback: AuthenticationCallback,
     ) {
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), callback)
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL)
+            .setConfirmationRequired(confirmationRequired)
+            .build()
         isAuthenticating = true
-        startClass2BiometricOrCredentialAuthentication(
-            title = title,
-            subtitle = subtitle,
-            confirmationRequired = confirmationRequired,
-            executor = ContextCompat.getMainExecutor(this),
-            callback = callback,
-        )
+        prompt.authenticate(promptInfo)
     }
 
     suspend fun FragmentActivity.authenticate(
@@ -61,21 +59,14 @@ object AuthenticatorUtil {
             title,
             subtitle,
             callback = object : AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(
-                    activity: FragmentActivity?,
-                    result: BiometricPrompt.AuthenticationResult,
-                ) {
-                    super.onAuthenticationSucceeded(activity, result)
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
                     cont.resume(true)
                 }
 
-                override fun onAuthenticationError(
-                    activity: FragmentActivity?,
-                    errorCode: Int,
-                    errString: CharSequence,
-                ) {
-                    super.onAuthenticationError(activity, errorCode, errString)
-                    activity?.toast(errString.toString())
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    toast(errString.toString())
                     cont.resume(false)
                 }
             },
@@ -91,46 +82,18 @@ object AuthenticatorUtil {
     }
 
     /**
-     * [AuthPromptCallback] with extra check
+     * [BiometricPrompt.AuthenticationCallback] with extra check
      *
      * @see AuthenticatorUtil.isAuthenticating
      */
-    abstract class AuthenticationCallback : AuthPromptCallback() {
-        /**
-         * Called when an unrecoverable error has been encountered and authentication has stopped.
-         *
-         *
-         * After this method is called, no further events will be sent for the current
-         * authentication session.
-         *
-         * @param activity  The activity that is currently hosting the prompt.
-         * @param errorCode An integer ID associated with the error.
-         * @param errString A human-readable string that describes the error.
-         */
+    abstract class AuthenticationCallback : BiometricPrompt.AuthenticationCallback() {
         @CallSuper
-        override fun onAuthenticationError(
-            activity: FragmentActivity?,
-            @AuthenticationError errorCode: Int,
-            errString: CharSequence,
-        ) {
+        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
             isAuthenticating = false
         }
 
-        /**
-         * Called when the user has successfully authenticated.
-         *
-         *
-         * After this method is called, no further events will be sent for the current
-         * authentication session.
-         *
-         * @param activity The activity that is currently hosting the prompt.
-         * @param result   An object containing authentication-related data.
-         */
         @CallSuper
-        override fun onAuthenticationSucceeded(
-            activity: FragmentActivity?,
-            result: BiometricPrompt.AuthenticationResult,
-        ) {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
             isAuthenticating = false
         }
     }

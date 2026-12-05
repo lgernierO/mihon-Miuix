@@ -30,10 +30,12 @@ import tachiyomi.i18n.pref_filter_update_categories_details
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.miuix.Text
+import tachiyomi.presentation.core.components.miuix.popupCardColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.miuixVerticalScroll
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -48,10 +50,11 @@ fun UpdatesFilterDialog(
             stringResource(MR.strings.categories),
         ),
     ) { page ->
-        Column(
+        GlassCard(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
-                .miuixVerticalScroll(rememberScrollState()),
+                .miuixVerticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = TabbedDialogPaddings.Vertical),
+            colors = popupCardColors(),
         ) {
             when (page) {
                 0 -> FilterSheet(viewModel = viewModel)

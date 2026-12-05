@@ -3,7 +3,7 @@ package tachiyomi.presentation.core.components.miuix
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import androidx.compose.material3.LocalContentColor as MaterialLocalContentColor
 import androidx.compose.material3.LocalTextStyle as MaterialLocalTextStyle
 
@@ -31,7 +30,7 @@ import androidx.compose.material3.LocalTextStyle as MaterialLocalTextStyle
 val LocalDialogButtonPrimary = compositionLocalOf { false }
 
 /**
- * Keeps the application's existing title/body/action slots while Miuix owns the dialog window,
+ * Keeps the application's existing title/body/action slots while Miuix owns the glass surface,
  * adaptive placement, shape, insets and predictive-back interaction.
  */
 @Composable
@@ -44,15 +43,17 @@ fun AlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
+    largeScreen: Boolean? = null,
 ) {
     var show by remember { mutableStateOf(true) }
     // Miuix exposes a shared back/outside callback. The application's locked progress dialogs
     // disable both; ordinary dialogs enable both.
     val implicitDismiss = properties.dismissOnBackPress && properties.dismissOnClickOutside
 
-    WindowDialog(
+    AppGlassDialog(
         show = show,
         modifier = modifier,
+        largeScreen = largeScreen,
         onDismissRequest = if (implicitDismiss) {
             { show = false }
         } else {
@@ -106,13 +107,12 @@ fun AlertDialog(
                     )
                 }
             }
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 dismissButton?.let {
-                    Box(Modifier.padding(end = 8.dp)) {
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) {
                         CompositionLocalProvider(LocalDialogButtonPrimary provides false) {
                             DialogSlot(
                                 color = MiuixTheme.colorScheme.onSecondaryVariant,
@@ -122,12 +122,14 @@ fun AlertDialog(
                         }
                     }
                 }
-                CompositionLocalProvider(LocalDialogButtonPrimary provides true) {
-                    DialogSlot(
-                        color = MiuixTheme.colorScheme.onPrimary,
-                        style = MiuixTheme.textStyles.button,
-                        content = confirmButton,
-                    )
+                Box(Modifier.weight(1f), propagateMinConstraints = true) {
+                    CompositionLocalProvider(LocalDialogButtonPrimary provides true) {
+                        DialogSlot(
+                            color = MiuixTheme.colorScheme.onPrimary,
+                            style = MiuixTheme.textStyles.button,
+                            content = confirmButton,
+                        )
+                    }
                 }
             }
         }
